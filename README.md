@@ -38,6 +38,10 @@ Campaign drafts support `{{name}}`, `{{email}}`, and `{{field.company}}`-style m
 
 Authenticated operators can create and manage simple branded landing pages at `/landing-pages`. Drafts are unpublished. Publishing requires `PUBLIC_FORMS_ENABLED=1`, `FORM_CONFIRMATION_ENABLED=1`, an HTTPS `PUBLIC_BASE_URL`, a verified SES sender (`SES_FROM`) and `AWS_REGION`. Public `/landing/<slug>` signup forms use CSRF, a honeypot, database rate limits, hashed 24-hour confirmation tokens and explicit email-owner confirmation before a contact becomes opted in. Confirmation emails are sent via SES only with explicit configuration, and no marketing email is automatically sent. Suppressed or previously unsubscribed addresses cannot be reactivated by a public form. Keep forms disabled until deployment, abuse protections, privacy and deliverability are tested. This is a basic landing page template, not a drag-and-drop builder.
 
+## Campaign preflight checks
+
+Each saved campaign has an authenticated `/campaigns/<id>/preflight` page with advisory content checks for long/short subjects, repeated punctuation, link counts, HTTP links, message length, promotional language and unpreviewed merge tokens, plus an external sender/consent checklist. These heuristics are **not** a spam score, security scan, deliverability test or certification of compliance.
+
 ## Platform capabilities
 
 | Area | Available functionality |

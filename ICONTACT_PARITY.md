@@ -20,7 +20,7 @@ This is a feature audit, not a claim of competitive equivalence.
 | Multi-step automation and autoresponders | Missing | Trigger/action workflow engine |
 | Personalized content | Partial; name, email and saved custom-field merge tokens with fallbacks | Live verification, conditional blocks |
 | Email verification | Missing | External verification service / results |
-| Spam checks | Missing | Preflight deliverability checks |
+| Spam/content preflight checks | Partial; offline advisory heuristics and operator checklist | Authentic provider spam testing, deliverability review |
 | AI subject/content writing | Missing | Provider integrations and controls |
 | Social publishing | Missing | OAuth, platform APIs, scheduling |
 | Third-party integrations | Missing/limited | CRM/ecommerce connectors and API |
