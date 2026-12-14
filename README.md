@@ -66,3 +66,7 @@ Copyright © 2026 Jason Edwards. All rights reserved. MailNado is proprietary so
 ### Restore precautions
 
 Stop the application and simulation worker before restoring a database. Preserve the current database separately, verify the backup integrity, and restore into a test workspace before replacing production data. Keep database backups encrypted and access restricted.
+
+## Campaign analytics
+
+Visit /analytics for subscriber eligibility, suppression totals and per-campaign live delivery outcomes. Export aggregate reports from /analytics.csv. Imported provider events are distinguished from SES acceptance; simulation jobs are excluded. Open and click tracking are not yet implemented.

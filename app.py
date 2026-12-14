@@ -216,6 +216,8 @@ from signup import register_signup
 register_signup(app, db)
 from provider_events import register_events
 register_events(app, db)
+from analytics import register_analytics
+register_analytics(app, db)
 
 STYLE = """
 <style>

@@ -3,7 +3,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
-COPY app.py audience.py delivery.py ses_test.py designer.py scheduler.py live.py signup.py provider_events.py .
+COPY app.py audience.py delivery.py ses_test.py designer.py scheduler.py live.py signup.py provider_events.py analytics.py .
 RUN useradd --create-home mailnado && mkdir /data && chown mailnado:mailnado /data
 USER mailnado
 CMD ["gunicorn", "-b", "0.0.0.0:8000", "--workers", "1", "app:app"]
