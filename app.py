@@ -54,7 +54,7 @@ def healthz():
 @app.before_request
 def guard():
     session.setdefault("csrf", secrets.token_hex(32))
-    if request.endpoint == "stripe_webhook" or request.path == "/healthz":
+    if request.endpoint in ("stripe_webhook", "static") or request.path == "/healthz":
         return None
     if request.endpoint not in ("login", "unsubscribe", "signup") and not session.get("auth"):
         return redirect("/login")
