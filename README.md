@@ -118,6 +118,10 @@ MailNado can use the same Reboot Syndicate Stripe account as BeepNado with entir
 
 Configure secret STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, STRIPE_SUCCESS_URL (HTTPS), STRIPE_CANCEL_URL (HTTPS), and MAILNADO_PRICE_STARTER, MAILNADO_PRICE_PRO, MAILNADO_PRICE_BUSINESS for each isolated deployment. Never reuse BeepNado price IDs. Create a dedicated MailNado webhook at POST /stripe/webhook subscribing to checkout.session.completed, customer.subscription.created/updated/deleted, invoice.paid, and invoice.payment_failed. Use TLS and verify events in a staging environment first. Webhook events are signature checked and deduplicated. Stripe Checkout and Customer Portal links are available at /billing to logged-in administrators. Billing is not an entitlement gate. Public self-service registration remains incomplete.
 
+### MailNado price IDs
+
+The three **inactive** live-mode Stripe products and their nonsecret recurring price identifiers are recorded in [MailNado billing price configuration](billing-prices.env.example). The price IDs can be added to each private deployment environment; secret keys, webhook signing secrets and HTTPS return URLs must be supplied separately. Do **not** activate products, charge subscribers or enable a public billing flow until tenant isolation, entitlement limits and staging tests are completed.
+
 ## Production roadmap
 
 - Automated bulk delivery and live scheduling
