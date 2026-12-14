@@ -36,30 +36,58 @@ def _value_matches(value, expected):
 
 
 def _publisher_policy(policy, queue_arn, topic_arn):
+    """Reject unrestricted queue writers even when a safe SNS allow also exists.
+
+    All Allow statements granting SendMessage on this specific queue must be
+    limited to the exact trusted SNS service and SourceArn; a separately
+    permissive wildcard statement makes the entire queue policy unsafe.
+    """
     try:
         parsed=json.loads(policy)
-    except (ValueError,TypeError) as exc:
+        statements=parsed["Statement"]
+    except (ValueError,TypeError,KeyError) as exc:
         raise ValueError("Missing valid SQS publisher resource policy") from exc
-    statements=parsed.get("Statement",[])
     if isinstance(statements,dict):
         statements=[statements]
+    if not isinstance(statements,list) or not statements:
+        raise ValueError("SQS resource policy statements are required")
+    trusted=False
     for stmt in statements:
-        if not isinstance(stmt,dict) or stmt.get("Effect")!="Allow":
+        if not isinstance(stmt,dict):
+            raise ValueError("Invalid SQS policy statement")
+        if stmt.get("Effect")!="Allow":
+            continue
+        action=stmt.get("Action")
+        actions=[action] if isinstance(action,str) else action
+        resource=stmt.get("Resource")
+        resources=[resource] if isinstance(resource,str) else resource
+        if not isinstance(actions,list) or not isinstance(resources,list):
+            raise ValueError("Malformed SQS policy Allow statement")
+        # Any wildcard action or resource could grant SendMessage to this
+        # queue, so fail closed even if a separate restricted allow exists.
+        if any(not isinstance(a,str) for a in actions+resources):
+            raise ValueError("Malformed SQS policy permissions")
+        if "*" in resources or any("*" in r or "?" in r for r in resources):
+            raise ValueError("Wildcard SQS policy resource is not allowed")
+        sends=any(a.lower() in ("sqs:sendmessage","sqs:*","*")
+                  or "*" in a or "?" in a for a in actions)
+        if not sends or queue_arn not in resources:
             continue
         principal=stmt.get("Principal")
         service=principal.get("Service") if isinstance(principal,dict) else None
-        if not _value_matches(service,"sns.amazonaws.com"):
-            continue
-        if not _value_matches(stmt.get("Action"),"sqs:SendMessage") and not _value_matches(stmt.get("Action"),"SQS:SendMessage"):
-            continue
-        if not _value_matches(stmt.get("Resource"),queue_arn):
-            continue
-        conditions=stmt.get("Condition",{})
-        exact=conditions.get("ArnEquals",{}) if isinstance(conditions,dict) else {}
-        if isinstance(exact,dict) and _value_matches(exact.get("aws:SourceArn"),topic_arn):
-            return True
-    raise ValueError("SQS must allow only verified SNS topic as publisher")
-
+        condition=stmt.get("Condition")
+        exact=condition.get("ArnEquals") if isinstance(condition,dict) else None
+        if (service!="sns.amazonaws.com"
+                or actions!=["sqs:SendMessage"]
+                or resources!=[queue_arn]
+                or not isinstance(exact,dict)
+                or exact!={"aws:SourceArn":topic_arn}
+                or set(condition)!={"ArnEquals"}):
+            raise ValueError("SQS sender permission must be restricted to the exact SNS topic")
+        trusted=True
+    if not trusted:
+        raise ValueError("SQS trusted SNS sender permission missing")
+    return True
 
 def check_queue(client, queue_url, topic_arn):
     validate_queue_url(queue_url,topic_arn)
