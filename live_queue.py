@@ -1,5 +1,5 @@
 """Opt-in durable SES queue. Unknown results are never retried automatically."""
-import os,sqlite3,secrets
+import os,sqlite3,secrets,json
 from datetime import datetime,timezone
 from urllib.parse import urlsplit
 from email.message import EmailMessage
@@ -29,6 +29,11 @@ def initialize(db):
             UNIQUE(queue_id,email));
         CREATE INDEX IF NOT EXISTS campaign_jobs_pick ON campaign_jobs(queue_id,state,id);
         """)
+        queue_columns={r["name"] for r in c.execute("PRAGMA table_info(campaign_queues)")}
+        if "html_blocks_json" not in queue_columns:
+            c.execute("ALTER TABLE campaign_queues ADD COLUMN html_blocks_json TEXT NOT NULL DEFAULT ''")
+        if "html_theme" not in queue_columns:
+            c.execute("ALTER TABLE campaign_queues ADD COLUMN html_theme TEXT NOT NULL DEFAULT 'ocean'")
         columns={r["name"] for r in c.execute("PRAGMA table_info(campaign_jobs)")}
         if "variant" not in columns:
             c.execute("ALTER TABLE campaign_jobs ADD COLUMN variant TEXT NOT NULL DEFAULT ''")
@@ -46,8 +51,23 @@ def prepare(db,campaign,group=None,now=None):
         scheduled=draft["scheduled"] or now
         try:datetime.strptime(scheduled,"%Y-%m-%dT%H:%M")
         except ValueError as exc:raise ValueError("Bad scheduled UTC date") from exc
-        queue=c.execute("INSERT INTO campaign_queues(campaign_id,subject,body,scheduled) VALUES(?,?,?,?)",
-                        (campaign,draft["subject"],draft["body"],scheduled)).lastrowid
+        # Snapshot email blocks at preparation. Later draft edits cannot change sends.
+        from block_editor import render_blocks
+        blocks=[dict(kind=b["kind"],text=b["text"],url=b["url"])
+                for b in c.execute("""SELECT kind,text,url FROM email_blocks
+                    WHERE campaign_id=? ORDER BY position,id""",(campaign,))]
+        if len(blocks)>40:
+            raise ValueError("Too many email blocks")
+        theme_row=c.execute("SELECT theme FROM email_block_themes WHERE campaign_id=?",
+                            (campaign,)).fetchone()
+        theme=theme_row["theme"] if theme_row else "ocean"
+        if blocks:
+            render_blocks(blocks,draft["subject"],theme)
+        queue=c.execute("""INSERT INTO campaign_queues(
+            campaign_id,subject,body,scheduled,html_blocks_json,html_theme)
+            VALUES(?,?,?,?,?,?)""",
+            (campaign,draft["subject"],draft["body"],scheduled,
+             json.dumps(blocks) if blocks else "",theme)).lastrowid
         c.execute("""INSERT INTO campaign_jobs(queue_id,email) SELECT ?,email FROM contacts
                    WHERE consent='opted_in' AND email NOT IN (SELECT email FROM suppressions)
                    AND (? IS NULL OR id IN (SELECT contact_id FROM audience_members WHERE audience_id=?))""",
@@ -93,7 +113,8 @@ def claim(db,now=None):
         if not can_claim(c):
             return None  # No paid entitlement or monthly quota exhausted
         row=c.execute("""SELECT j.id,j.email,j.queue_id,q.campaign_id,
-                      COALESCE(NULLIF(j.subject_override,''),q.subject) AS subject,q.body
+                      COALESCE(NULLIF(j.subject_override,''),q.subject) AS subject,
+                      q.body,q.html_blocks_json,q.html_theme
                       FROM campaign_jobs j JOIN campaign_queues q ON j.queue_id=q.id
                       WHERE j.state='queued' AND q.state='approved' AND q.scheduled<=?
                       ORDER BY q.scheduled,j.id LIMIT 1""",(now,)).fetchone()
@@ -134,6 +155,20 @@ def send_one(db,client,now=None):
                 msg["List-Unsubscribe"]="<"+os.environ["PUBLIC_BASE_URL"].rstrip("/")+"/unsubscribe-one-click/"+token+">"
                 msg["List-Unsubscribe-Post"]="List-Unsubscribe=One-Click"
                 msg.set_content(render(job["body"],context)+"\n\n"+os.environ["SENDER_POSTAL_ADDRESS"]+"\nUnsubscribe: "+link)
+                if job["html_blocks_json"]:
+                    from block_editor import render_blocks
+                    blocks=json.loads(job["html_blocks_json"])
+                    if not isinstance(blocks,list) or not 1<=len(blocks)<=40:
+                        raise ValueError("Invalid immutable HTML snapshot")
+                    personalized=[
+                        {"kind":b["kind"],"text":render(b["text"],context),"url":b["url"]}
+                        for b in blocks]
+                    html=render_blocks(personalized,str(msg["Subject"]),job["html_theme"],
+                        footer={"address":os.environ["SENDER_POSTAL_ADDRESS"],
+                                "unsubscribe":link})
+                    if len(html)>150000:
+                        raise ValueError("HTML alternative exceeds size limit")
+                    msg.add_alternative(html,subtype="html")
                 with db() as c:
                     c.execute("INSERT INTO unsubscribe_tokens(token,email) VALUES(?,?)",(token,job["email"]))
                 result=client.send_email(FromEmailAddress=os.environ["SES_FROM"],
