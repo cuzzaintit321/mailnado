@@ -76,6 +76,10 @@ The JSON workspace export includes current custom fields, tags, visual-email blo
 
 `/ai-writer` offers operator-initiated subject, newsletter, welcome and promotion copy suggestions via the OpenAI Responses API. It is **disabled by default** and requires `AI_WRITING_ENABLED=1`, `OPENAI_API_KEY`, and an explicitly selected `AI_WRITING_MODEL` name. The endpoint is fixed, requests are bounded to 20 per hour per isolated workspace, `store=False` is requested, and no subscribers or contact records are transmitted. Generated drafts are returned for review **without automatically saving, approving or sending**. External API usage may incur charges and must be separately tested. See the [OpenAI Responses API documentation](https://platform.openai.com/docs/api-reference/responses).
 
+## Social content planner
+
+An authenticated `/social` screen stores platform-specific social drafts for Facebook, Instagram, LinkedIn, Pinterest and X, scheduled UTC times, draft/ready/archive states and CSV export. The planner **does not publish content** or connect to social accounts. Real posting requires separately approved OAuth connections and provider-specific APIs. This is a manual scheduling and editorial tool, not full social publishing parity.
+
 ## Platform capabilities
 
 | Area | Available functionality |

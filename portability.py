@@ -9,7 +9,7 @@ TABLES=(
     "subject_experiments","live_attempts","campaign_queues","campaign_jobs",
     "provider_events","simulation_runs","simulation_jobs","automation_journeys",
     "automation_steps","automation_enrollments","automation_simulations",
-    "signup_pages","engagement_events","conversion_events"
+    "signup_pages","engagement_events","conversion_events","social_posts"
 )
 
 def snapshot(db):

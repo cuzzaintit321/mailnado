@@ -22,7 +22,7 @@ This is a feature audit, not a claim of competitive equivalence.
 | Email verification | Missing | External verification service / results |
 | Spam/content preflight checks | Partial; offline advisory heuristics and operator checklist | Authentic provider spam testing, deliverability review |
 | AI subject/content writing | Partial; opt-in operator review of Responses API suggestions | Provider billing/configuration, live integration and editorial controls |
-| Social publishing | Missing | OAuth, platform APIs, scheduling |
+| Social publishing | Partial; manual social drafts, planned UTC times, workflow states and CSV export | Authorized OAuth, real scheduled posting and platform APIs |
 | Third-party integrations | Partial; scoped, revocable Bearer API for contact/campaign reads, suppressions and tag updates | OAuth, webhook subscriptions, CRM/ecommerce integrations, external security tests |
 | Team roles | Missing; metadata-only local audit logs added | Role-based access, team accounts and immutable audit trails |
 | Customer self-service signup | Missing | Verification, recovery, MFA and tenant isolation |
