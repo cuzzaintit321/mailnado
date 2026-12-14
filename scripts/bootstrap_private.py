@@ -43,7 +43,7 @@ def main():
     fd = os.open(ENV, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
     with os.fdopen(fd, "w") as file:
         file.write("SECRET_KEY=" + secrets.token_hex(32) + "\n")
-        file.write("ADMIN_PASSWORD_HASH=" + hashed + "\n")
+        file.write("ADMIN_PASSWORD_HASH=\'" + hashed + "\'\n")
     print("Starting private Compose project...")
     run(["docker", "compose", "-p", PROJECT, "-f", "compose.private.yaml", "up", "-d", "--build"])
     print("Private deployment launched on 127.0.0.1:18095.")
