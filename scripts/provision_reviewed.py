@@ -13,9 +13,9 @@ import sqlite3
 import sys
 
 try:
-    from scripts.provision_workspace import provision, validate
+    from scripts.provision_workspace import provision, validate, SLUG, ROOT
 except ModuleNotFoundError:
-    from provision_workspace import provision, validate
+    from provision_workspace import provision, validate, SLUG, ROOT
 
 def provision_reviewed(db_path, request_id, slug, port, password, root=None):
     db_path=pathlib.Path(db_path)
@@ -69,7 +69,6 @@ def recover_interrupted_claim(db_path, request_id, slug, root=None):
         raise ValueError("Intake database must be a regular file")
     if not isinstance(request_id,int) or isinstance(request_id,bool) or request_id<=0:
         raise ValueError("A valid request ID is required")
-    from scripts.provision_workspace import SLUG, ROOT
     if not SLUG.fullmatch(slug) or slug.endswith("-"):
         raise ValueError("Invalid workspace slug")
     parent=pathlib.Path(root) if root is not None else ROOT/"private-workspaces"
