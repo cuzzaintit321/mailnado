@@ -1,5 +1,5 @@
 import unittest
-from deployment_security import validate, trusted_hosts
+from deployment_security import validate, trusted_hosts, valid_public_base_url
 class DeploymentSecurityTests(unittest.TestCase):
     def setUp(self):
         self.good={
@@ -39,3 +39,42 @@ class DeploymentSecurityTests(unittest.TestCase):
         self.assertEqual(validate(cfg),["mail.example.com"])
     def test_reject_invalid_mode(self):
         with self.assertRaises(ValueError):validate({"MAILNADO_DEPLOYMENT_MODE":"unknown"})
+
+class PublicAccountOriginTests(unittest.TestCase):
+    def test_public_https_origin_accepts_only_canonical_root(self):
+        for value in ("https://mail.example.com", "https://mail.example.com/",
+                      "https://mail.example.com:443"):
+            with self.subTest(value=value):
+                self.assertTrue(valid_public_base_url(value))
+
+    def test_public_https_origin_rejects_injection_and_internal_aliases(self):
+        for value in ("", "http://mail.example.com", "https://localhost",
+                      "https://127.0.0.1", "https://mail.internal",
+                      "https://mail.example.com/signups",
+                      "https://mail.example.com?x=1",
+                      "https://mail.example.com#fragment",
+                      "https://user:password@mail.example.com",
+                      "https://mail.example.com:8443",
+                      "https://mail.example.com:bad",
+                      "https://mail..example.com", "https://-mail.example.com"):
+            with self.subTest(value=value):
+                self.assertFalse(valid_public_base_url(value))
+
+    def test_account_flows_share_url_validation(self):
+        from unittest.mock import patch
+        from signup import configured
+        from owner_recovery import enabled
+        shared = {"PUBLIC_BASE_URL": "https://mail.example.com",
+                  "SES_FROM": "sender@example.com", "AWS_REGION": "us-east-1",
+                  "SIGNUP_REQUESTS_ENABLED": "1",
+                  "WORKSPACE_REQUEST_CONFIRMATION_ENABLED": "1",
+                  "OWNER_RECOVERY_ENABLED": "1"}
+        with patch.dict("os.environ", shared):
+            self.assertTrue(configured())
+            self.assertTrue(enabled())
+        for url in ("https://mail.example.com/evil", "https://localhost",
+                    "https://mail.example.com?next=evil"):
+            with patch.dict("os.environ", dict(shared, PUBLIC_BASE_URL=url)):
+                with self.subTest(url=url):
+                    self.assertFalse(configured())
+                    self.assertFalse(enabled())
