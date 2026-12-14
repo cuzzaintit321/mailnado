@@ -27,6 +27,21 @@ def public_dns_host(host):
     except ValueError:
         return True
 
+def valid_public_base_url(value):
+    """Require a root HTTPS origin on a public DNS-style hostname.
+
+    This is syntax validation, not DNS, TLS, or ownership verification.
+    """
+    try:
+        p=urlsplit(value or "")
+        return (p.scheme=="https" and public_dns_host(p.hostname)
+                and not p.username and not p.password
+                and not p.query and not p.fragment and p.path in ("", "/")
+                and p.port in (None,443))
+    except (ValueError,TypeError):
+        return False
+
+
 def trusted_hosts(env):
     raw=env.get("MAILNADO_TRUSTED_HOSTS","")
     entries=[h.strip().lower() for h in raw.split(",")]
