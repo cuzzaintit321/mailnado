@@ -10,7 +10,7 @@ This is a feature audit, not a claim of competitive equivalence.
 | Recorded consent and unsubscribes | Partial | End-to-end public unsubscribe tests and compliance review |
 | Contact custom fields and tags | Implemented in private operator workspace | UI and migration tests; no customer-scale verification |
 | List grouping and segment rules | Partial; domain, name and exact tag | Complex filter builder, segment performance |
-| Email designer and templates | Partial; saved safe block editor, HTML preview/export and existing simple designer | Drag-and-drop, asset management, WYSIWYG and approved HTML delivery |
+| Email designer and templates | Partial; saved safe block editor, HTML preview/export and immutable approved-queue HTML snapshots with text fallback | Drag-and-drop, asset management, WYSIWYG, live SES/recipient-client verification |
 | Scheduled campaign sends | Partial; opt-in SES queue | Live SES integration, quotas, deliverability |
 | Delivery/bounce/complaint reporting | Partial SES event reconciliation | Production SNS/SQS integration |
 | Open/click/conversion reporting | Partial; authenticated import and deduplicated aggregation of operator-supplied open/click events for known SES recipient IDs; operator-imported conversions matched to SES provider/recipient IDs, no tracking | Trusted provider integration, tracking consent, verified conversions and scanner filtering |
