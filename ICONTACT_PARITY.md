@@ -21,7 +21,7 @@ This is a feature audit, not a claim of competitive equivalence.
 | Personalized content | Partial; name, email and saved custom-field merge tokens with fallbacks | Live verification, conditional blocks |
 | Email verification | Missing | External verification service / results |
 | Spam/content preflight checks | Partial; offline advisory heuristics and operator checklist | Authentic provider spam testing, deliverability review |
-| AI subject/content writing | Missing | Provider integrations and controls |
+| AI subject/content writing | Partial; opt-in operator review of Responses API suggestions | Provider billing/configuration, live integration and editorial controls |
 | Social publishing | Missing | OAuth, platform APIs, scheduling |
 | Third-party integrations | Partial; scoped, revocable Bearer API for contact/campaign reads, suppressions and tag updates | OAuth, webhook subscriptions, CRM/ecommerce integrations, external security tests |
 | Team roles | Missing; metadata-only local audit logs added | Role-based access, team accounts and immutable audit trails |

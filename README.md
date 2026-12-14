@@ -72,6 +72,10 @@ MailNado records metadata-only administrative/API mutation events (route templat
 
 The JSON workspace export includes current custom fields, tags, visual-email blocks, automation journeys, campaign queues, confirmed signup page settings and imported engagement/conversion records. It still excludes API secret hashes, confirmation tokens, unconfirmed signup requests and unsubscribe tokens. It remains a sensitive data export, not a restorable backup. The separate SQLite backup utility handles restoration.
 
+## Optional AI writing suggestions
+
+`/ai-writer` offers operator-initiated subject, newsletter, welcome and promotion copy suggestions via the OpenAI Responses API. It is **disabled by default** and requires `AI_WRITING_ENABLED=1`, `OPENAI_API_KEY`, and an explicitly selected `AI_WRITING_MODEL` name. The endpoint is fixed, requests are bounded to 20 per hour per isolated workspace, `store=False` is requested, and no subscribers or contact records are transmitted. Generated drafts are returned for review **without automatically saving, approving or sending**. External API usage may incur charges and must be separately tested. See the [OpenAI Responses API documentation](https://platform.openai.com/docs/api-reference/responses).
+
 ## Platform capabilities
 
 | Area | Available functionality |
