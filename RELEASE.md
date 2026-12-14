@@ -6,7 +6,7 @@ The README development-preview notice stays until the following are implemented 
 - [ ] Durable live campaign queue with explicit approval, scheduling, cancellation, consent rechecks, provider quotas, duplicate prevention and uncertain-outcome reconciliation; real SES sending and RFC 8058 one-click unsubscribe must pass a live staging test.
 - [ ] Authenticated provider event ingestion configured and tested against real SES/SQS infrastructure.
 - [ ] Tenant isolation, authentication, authorization and rate-limit integration tests.
-- [ ] Deployment with TLS, exact trusted hosts and secure cookies, verified sending domain, restricted AWS permissions, backups and tested restoration. A production-mode startup configuration validator exists but external staging verification is outstanding.
+- [ ] Deployment with TLS, exact trusted hosts and secure cookies, verified sending domain, restricted AWS permissions, encrypted off-host backups and tested production restoration. A local read-only backup/restore drill is available via `python scripts/restore_drill.py <db_path>`. A production-mode startup configuration validator exists but external staging verification is outstanding.
 - [ ] End-to-end staging test with consenting test recipients and independent security review.
 
 Use `python release_gate.py --json` for a machine-readable local configuration assessment. The tool deliberately never returns `commercial_release_ready: true`; manual evidence is required to clear the gates below.

@@ -269,6 +269,10 @@ A persistent workspace-wide limit blocks password attempts after ten failures wi
 
 This is **operator-managed instance separation**, not web self-service, shared-control-plane identity, customer recovery or independent cross-instance security verification.
 
+## Repeatable backup and recovery drill
+
+`python scripts/restore_drill.py /path/to/mailnado.db` makes a consistent SQLite backup into a temporary directory, restores a second copy and validates SQLite integrity and per-table row counts. It does **not** modify the source and deletes the temporary drill copies. The test uses no external storage. This is useful local evidence but **does not replace an off-host encrypted backup, disaster recovery plan or a real production restore rehearsal**.
+
 ## Release preflight
 
 Run `python release_gate.py` (or `python release_gate.py --json`) to see blocking deployment configuration checks and external acceptance requirements. This offline tool is **intentionally incapable of certifying a production launch**: SES/SQS, public unsubscribe, tenant isolation, billing entitlement and security acceptance require separate end-to-end evidence. The isolated private Compose file explicitly forces live bulk sending, public forms, AI API requests and simulation workers off even if a stale environment file contains enabled flags.
