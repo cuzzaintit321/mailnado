@@ -35,6 +35,12 @@ python3 scripts/s3_backup_drill.py --db /path/to/mailnado.db --bucket YOUR_VERSI
 
 This code has a mocked-S3 automated test suite; it has **not** run against an actual user's bucket and is not proof of configured backup schedules, AWS IAM least privilege, disaster-recovery time objectives, retention, or a full production restoration. The real off-host backup acceptance gate remains unchecked until those independent results exist.
 
+### Opt-in subscription reconciliation
+
+A dedicated `billing-reconcile-worker` profile now reads the existing workspace's Stripe subscription and reconciles it through the strict customer ID, subscription ID and workspace metadata checks already used by the authenticated manual action. It never creates customers, subscriptions, payments or prices, and it is disabled unless the operator explicitly configures `MAILNADO_BILLING_WORKER_ENABLED=1`, sets a Stripe secret and selects the profile. Its polling interval is bounded to 15 minutes–24 hours. External failures do not authorize new entitlement state.
+
+This is a reliability improvement, **not** proof that live Stripe webhooks or payment acceptance are correctly configured. Provider calls, credential scope, missing-event behavior and recovery need staging verification before activation.
+
 ### Explicitly gated production SES workers
 
 The production Compose stack now includes a `live-queue-worker` profile and an `ses-event-worker` profile. Neither starts with ordinary `docker compose up`. To prevent accidental delivery, the web service and the delivery worker have **independent opt-in controls** (`MAILNADO_LIVE_WEB_ENABLED` and `MAILNADO_LIVE_WORKER_ENABLED`), both disabled by default. The event worker requires an operator-configured, IAM-restricted `SES_EVENT_QUEUE_URL`. The workers share the same persistent workspace database but have no public ports and run with reduced privileges.
