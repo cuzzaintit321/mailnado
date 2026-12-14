@@ -22,6 +22,7 @@ services:
       - mailnado-production-data:/data
     networks:
       - app-internal
+      - service-egress
     read_only: true
     tmpfs:
       - /tmp:rw,nosuid,nodev,size=64m
@@ -53,6 +54,8 @@ services:
       - public-edge
     cap_drop:
       - ALL
+    cap_add:
+      - NET_BIND_SERVICE
     security_opt:
       - no-new-privileges:true
     restart: unless-stopped
@@ -63,6 +66,7 @@ networks:
   app-internal:
     internal: true
   public-edge:
+  service-egress:
 volumes:
   mailnado-production-data:
   mailnado-caddy-data:
