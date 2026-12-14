@@ -1,5 +1,5 @@
 import unittest
-from scripts.staging_probe import run,https_health,ses_identity,stripe_access
+from scripts.staging_probe import run,https_health,ses_identity,stripe_access,sqs_infrastructure
 
 class _Response:
     status=200
@@ -38,10 +38,33 @@ class StagingProbeTests(unittest.TestCase):
         env={"PUBLIC_BASE_URL":"https://mail.example.test","AWS_REGION":"us-east-1",
              "SES_FROM":"sender@example.test","STRIPE_SECRET_KEY":"sk_test_example"}
         result=run(env,lambda v:(True,"ok"),lambda r,s:(True,"ok"),
-                   lambda k:(True,"ok"))
+                   lambda k:(True,"ok"),lambda region,queue,topic:(True,"ok"))
         self.assertTrue(result["staging_probe_passed"])
         self.assertFalse(result["commercial_release_ready"])
     def test_missing_provider_or_https_fails(self):
         result=run({},lambda v:(False,"missing"),lambda r,s:(False,"missing"),
                    lambda k:(False,"missing"))
         self.assertFalse(result["staging_probe_passed"])
+
+    def test_sqs_infrastructure_missing_and_region_mismatch_fail_closed(self):
+        self.assertFalse(sqs_infrastructure("us-east-1","","")[0])
+        self.assertFalse(sqs_infrastructure("us-west-2",
+            "https://sqs.us-east-1.amazonaws.com/123456789012/mailnado",
+            "arn:aws:sns:us-east-1:123456789012:mailnado")[0])
+    def test_sqs_infrastructure_reads_provider_when_configured(self):
+        import json
+        from tests.test_sqs_preflight import attributes, QUEUE, TOPIC, DLQ_ARN
+        from unittest.mock import Mock
+        attrs=attributes()
+        client=Mock()
+        client.get_queue_url.return_value={"QueueUrl":"https://sqs.us-east-1.amazonaws.com/123456789012/mailnado-dlq"}
+        def read(**kw):
+            if kw["QueueUrl"]==QUEUE:return {"Attributes":attrs}
+            return {"Attributes":{"QueueArn":DLQ_ARN,"KmsMasterKeyId":"alias/test",
+                "MessageRetentionPeriod":"1209600"}}
+        client.get_queue_attributes.side_effect=read
+        def factory(name,region_name):
+            self.assertEqual(name,"sqs")
+            self.assertEqual(region_name,"us-east-1")
+            return client
+        self.assertTrue(sqs_infrastructure("us-east-1",QUEUE,TOPIC,factory)[0])
