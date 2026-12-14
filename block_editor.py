@@ -52,7 +52,7 @@ def render_blocks(blocks, subject, theme="ocean", footer=None):
         unsubscribe=footer["unsubscribe"]
         if not isinstance(address,str) or not address.strip() or not valid_url(unsubscribe):
             raise ValueError("Live HTML footer requires address and HTTPS unsubscribe")
-        footer_html=(escape(address).replace("\\n","<br>")+
+        footer_html=(escape(address).replace("\n","<br>")+
                      '<br><a href="'+escape(unsubscribe,quote=True)+
                      '" style="color:#155e75">Unsubscribe</a>')
     return ('<!doctype html><html lang="en"><head><meta charset="utf-8">'
@@ -65,7 +65,7 @@ def render_blocks(blocks, subject, theme="ocean", footer=None):
             '<tr><td style="padding:22px 26px 8px"><h1 style="color:#14283e;font-size:30px;'
             'line-height:1.2;margin:0">'+title+'</h1></td></tr>'
             +''.join(rows)+
-            '<tr><td style="padding:24px 26px;color:#64748b;font-size:12px">'
+            '<tr><td style="padding:24px 26px;color:#64748b;font-size:12px">'+
             footer_html+'</td></tr></table></body></html>')
 
 def initialize(db):
