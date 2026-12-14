@@ -90,6 +90,33 @@ services:
     depends_on:
       mailnado:
         condition: service_healthy
+  billing-reconcile-worker:
+    profiles: ["billing-reconcile"]
+    build: .
+    command: ["python", "billing_reconcile_worker.py"]
+    env_file:
+      - .env.production
+    environment:
+      DB_PATH: /data/mailnado.db
+      MAILNADO_DEPLOYMENT_MODE: production
+      COOKIE_SECURE: "1"
+      MAILNADO_REQUIRE_SUBSCRIPTION: "1"
+      BILLING_RECONCILIATION_WORKER_ENABLED: ${MAILNADO_BILLING_WORKER_ENABLED:-0}
+    volumes:
+      - mailnado-production-data:/data
+    networks:
+      - service-egress
+    read_only: true
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,size=64m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+    depends_on:
+      mailnado:
+        condition: service_healthy
   backup-drill:
     profiles: ["backup"]
     build: .
