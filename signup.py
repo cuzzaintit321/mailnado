@@ -10,19 +10,17 @@ import re
 import secrets
 from datetime import datetime, timezone, timedelta
 from email.message import EmailMessage
-from urllib.parse import urlsplit
+from deployment_security import valid_public_base_url
 from flask import request, abort, render_template_string, redirect
 
 EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 TOKEN = re.compile(r"^[A-Za-z0-9_-]{30,128}$")
 
 def configured():
-    url=urlsplit(os.getenv("PUBLIC_BASE_URL",""))
     return (os.getenv("SIGNUP_REQUESTS_ENABLED")=="1"
         and os.getenv("WORKSPACE_REQUEST_CONFIRMATION_ENABLED")=="1"
         and bool(os.getenv("SES_FROM") and os.getenv("AWS_REGION"))
-        and url.scheme=="https" and bool(url.netloc)
-        and not url.username and not url.password and not url.fragment)
+        and valid_public_base_url(os.getenv("PUBLIC_BASE_URL","")))
 
 def hash_token(token):
     return hashlib.sha256(token.encode("ascii")).hexdigest()
