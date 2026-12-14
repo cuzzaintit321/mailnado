@@ -28,6 +28,20 @@ python3 scripts/provision_queue.py \
 
 The command does **not** run Docker, send invitations, enable email, create billing subscriptions, or expose a public service. On a dedicated, access-controlled operator host, `--watch --interval-seconds 60 --confirm` optionally polls newly approved applications and generates up to 25 isolated configs per pass; `--max-cycles 3` limits supervised staging runs. The provisioning layer now takes an exclusive filesystem lock during port allocation and directory creation, rejecting concurrent collisions and unsafe workspace roots. Each successfully generated request becomes `provisioned`, and an interrupted claim must follow the guarded recovery workflow below. No generated secrets are printed. The production release still requires an audited control-plane worker, automated deployment, HTTPS routing, owner activation and billing lifecycle before the public self-service checkbox can be completed.
 
+### Explicit SES owner activation invitation delivery
+
+The verified owner handoff now has a separately operator-approved SES delivery command. It reads a protected one-time token file, rechecks that the intake request belongs to an already verified and provisioned owner, and constructs the activation URL from a validated HTTPS-only public origin. It does not send anything unless `--confirm` is supplied. No customer credentials, token, link or message body are printed, and an SES `MessageId` means only provider acceptance, **not** confirmed inbox delivery.
+
+```bash
+python3 scripts/deliver_owner_invite.py \
+  --intake-db /secure/mailnado-intake.db --request-id REQUEST_ID \
+  --token-file /secure/operator-only/owner-REQUEST_ID.token \
+  --public-base-url https://mail.example.com \
+  --ses-from verified@example.com --aws-region us-east-1 --confirm
+```
+
+**Do not run this until the actual customer hostname routes to its correct isolated workspace, `OWNER_ACTIVATION_ENABLED=1` has been enabled on that specific workspace, SES identity is verified, and an operator has confirmed the recipient.** Email is not sent as a side effect of creating configurations or of running the Docker onboarding tests. The CLI uses real AWS SES only when explicitly executed and has been tested with mocked provider clients; real provider delivery evidence remains missing.
+
 ### Approved-customer deployment and live-container activation acceptance
 
 The operator can now run `scripts/deploy_reviewed.py` after verified application approval and private workspace configuration. It checks the recorded workspace identity, launches **only** the approved loopback Compose application, confirms its private HTTP health endpoint, and writes a one-time invitation token using the running container's actual named-volume SQLite database. It requires `--confirm`, writes to an existing private token directory, and never prints the token.
