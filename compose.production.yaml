@@ -1,0 +1,69 @@
+# Production-oriented single-workspace deployment template, not a release certification.
+# Requires .env.production and a public DNS name with ports 80/443 routed to this host.
+# No live email is sent by this configuration; operator must complete staging acceptance first.
+name: mailnado-production
+services:
+  mailnado:
+    build: .
+    env_file:
+      - .env.production
+    environment:
+      DB_PATH: /data/mailnado.db
+      MAILNADO_DEPLOYMENT_MODE: production
+      COOKIE_SECURE: "1"
+      MAILNADO_REQUIRE_SUBSCRIPTION: "1"
+      LIVE_QUEUE_ENABLED: "0"
+      LIVE_PILOT_ENABLED: "0"
+      SES_TEST_ENABLED: "0"
+      PUBLIC_FORMS_ENABLED: "0"
+      SIGNUP_REQUESTS_ENABLED: "0"
+      AUTOMATION_SIMULATION_WORKER: "0"
+    volumes:
+      - mailnado-production-data:/data
+    networks:
+      - app-internal
+    read_only: true
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,size=64m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz',timeout=4).read()"]
+      interval: 30s
+      timeout: 6s
+      retries: 3
+      start_period: 35s
+  caddy:
+    image: caddy:2-alpine
+    environment:
+      MAILNADO_DOMAIN: ${MAILNADO_DOMAIN:?Configure MAILNADO_DOMAIN in the environment or --env-file}
+      ACME_EMAIL: ${ACME_EMAIL:?Configure ACME_EMAIL in the environment or --env-file}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile.production:/etc/caddy/Caddyfile:ro
+      - mailnado-caddy-data:/data
+      - mailnado-caddy-config:/config
+    networks:
+      - app-internal
+      - public-edge
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+    depends_on:
+      mailnado:
+        condition: service_healthy
+networks:
+  app-internal:
+    internal: true
+  public-edge:
+volumes:
+  mailnado-production-data:
+  mailnado-caddy-data:
+  mailnado-caddy-config:
