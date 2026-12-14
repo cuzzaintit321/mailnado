@@ -23,7 +23,7 @@ A reviewed application can be left in a `provisioning` state if the provisioning
 python3 scripts/provision_reviewed.py --intake-db /path/to/intake.db --request-id REQUEST_ID --slug REVIEWED_SLUG --recover-stuck-claim
 ```
 
-Only an already verified request still marked `provisioning` may be reset to `reviewed`, and only if the corresponding workspace directory is absent. Any existing directory or symlink causes a hard refusal; operators must reconcile the target and database before reissuing provisioning. This does not automate tenant deployment, validate payment status, or make public registration production-ready.
+The provisioning transaction now records the claimed workspace slug and port. Recovery must supply exactly that slug. Only an already verified request still marked `provisioning` may be reset to `reviewed`, and only if the corresponding workspace directory is absent. Any existing directory or symlink causes a hard refusal; operators must reconcile the target and database before reissuing provisioning. This does not automate tenant deployment, validate payment status, or make public registration production-ready.
 
 ### Operator-initiated encrypted off-host backup drill
 
