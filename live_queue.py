@@ -141,7 +141,9 @@ def register_live_queue(app,db):
             groups=c.execute("SELECT id,name FROM audiences ORDER BY name").fetchall()
             queues=c.execute("""SELECT q.*,COUNT(j.id) recipients,
                   SUM(j.state='queued') queued,SUM(j.state='accepted') accepted,
-                  SUM(j.state='unknown') unknown FROM campaign_queues q
+                  SUM(j.state='unknown') unknown,
+                  SUM(j.state='delivered') delivered,
+                  SUM(j.state='bounced' OR j.state='complained') failed FROM campaign_queues q
                   LEFT JOIN campaign_jobs j ON j.queue_id=q.id GROUP BY q.id ORDER BY q.id DESC LIMIT 100""").fetchall()
         return render_template_string("""<!doctype html><html lang="en"><meta charset="utf-8">
         <title>Campaign queue · MailNado</title><style>
@@ -161,9 +163,9 @@ def register_live_queue(app,db):
         <option value="{{g.id}}">{{g.name}}</option>{% endfor %}</select>
         <button>Prepare queue (no emails sent)</button></form></section>
         <section><h2>Queue status</h2><div style="overflow-x:auto"><table>
-        <tr><th>Campaign</th><th>UTC schedule</th><th>State</th><th>Recipients</th><th>Accepted</th><th>Uncertain</th><th>Remaining</th><th>Action</th></tr>
+        <tr><th>Campaign</th><th>UTC schedule</th><th>State</th><th>Recipients</th><th>Accepted</th><th>Delivered</th><th>Bounced/complained</th><th>Uncertain</th><th>Remaining</th><th>Action</th></tr>
         {% for q in queues %}<tr><td>{{q.subject}}</td><td>{{q.scheduled}}</td><td>{{q.state}}</td>
-        <td>{{q.recipients}}</td><td>{{q.accepted or 0}}</td><td>{{q.unknown or 0}}</td><td>{{q.queued or 0}}</td>
+        <td>{{q.recipients}}</td><td>{{q.accepted or 0}}</td><td>{{q.delivered or 0}}</td><td>{{q.failed or 0}}</td><td>{{q.unknown or 0}}</td><td>{{q.queued or 0}}</td>
         <td>{% if q.state=='pending' and active %}
         <form method="post" action="/campaign-queue/{{q.id}}/approve">
         <input type="hidden" name="csrf" value="{{session.csrf}}">

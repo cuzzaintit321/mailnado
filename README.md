@@ -142,7 +142,7 @@ The three **inactive** live-mode Stripe products and their nonsecret recurring p
 
 ## Operator-approved campaign delivery
 
-An optional, disabled-by-default SES queue is available at /campaign-queue. Operators can snapshot opted-in recipients, approve sends, schedule by UTC time and cancel unsent jobs. A dedicated worker reserves attempts before SES calls, never auto-retries unknown outcomes and enforces a configurable daily application cap of 1–1000 attempts. This has only been tested against a mocked SES client, not live AWS. Live usage requires LIVE_QUEUE_ENABLED=1, SES_FROM, AWS_REGION, SENDER_POSTAL_ADDRESS, PUBLIC_BASE_URL with functional public HTTPS unsubscribe, and independent verification of AWS quotas. The private yeet deployment remains disabled. Do not expose it to customers yet.
+An optional, disabled-by-default SES queue is available at /campaign-queue. Operators can snapshot opted-in recipients, approve sends, schedule by UTC time and cancel unsent jobs. A dedicated worker reserves attempts before SES calls, reconciles matching SES delivery, permanent bounce and complaint events with queue status, never auto-retries unknown outcomes and enforces a configurable daily application cap of 1–1000 attempts. This has only been tested against a mocked SES client, not live AWS. Live usage requires LIVE_QUEUE_ENABLED=1, SES_FROM, AWS_REGION, SENDER_POSTAL_ADDRESS, PUBLIC_BASE_URL with functional public HTTPS unsubscribe, and independent verification of AWS quotas. The private yeet deployment remains disabled. Do not expose it to customers yet.
 
 ## Production roadmap
 

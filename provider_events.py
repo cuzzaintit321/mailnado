@@ -24,6 +24,12 @@ def ingest(c, event):
     if kind in ("Bounce","Complaint"):
         c.execute("INSERT OR IGNORE INTO suppressions(email) VALUES(?)",(email,))
         c.execute("UPDATE contacts SET consent='unsubscribed' WHERE email=?",(email,))
+    # Preserve the original live_attempts accepted status for existing analytics,
+    # while updating campaign queue recipient outcomes when applicable.
+    final_state={"Delivery":"delivered","Bounce":"bounced","Complaint":"complained"}[kind]
+    c.execute("""UPDATE campaign_jobs SET state=?
+        WHERE provider_id=? AND email=? AND state IN ('accepted','delivered')""",
+        (final_state,provider,email))
     return True
 
 def register_events(app,db):
