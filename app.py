@@ -58,8 +58,8 @@ def guard():
         return None
     if request.endpoint not in ("login", "unsubscribe", "unsubscribe_one_click", "signup", "landing_page", "confirm_subscription", "subscription_confirmed") and not session.get("auth"):
         return redirect("/login")
-    if request.endpoint == "unsubscribe_one_click":
-        return None  # RFC 8058 bearer token and exact body checked by handler
+    if request.path.startswith("/unsubscribe-one-click/"):
+        return None  # RFC 8058 bearer token; unmatched methods receive HTTP 405
     if request.method == "POST" and not secrets.compare_digest(
         request.form.get("csrf", ""), session.get("csrf", "")
     ):
