@@ -60,7 +60,7 @@ def guard():
         return None
     if request.path.startswith("/unsubscribe-one-click/"):
         return None  # RFC 8058 bearer token; unmatched methods receive HTTP 405
-    if request.endpoint not in ("login", "unsubscribe", "unsubscribe_one_click", "signup", "landing_page", "confirm_subscription", "subscription_confirmed"):
+    if request.endpoint not in ("login", "unsubscribe", "unsubscribe_one_click", "signup", "verify_workspace_request", "workspace_request_verified", "landing_page", "confirm_subscription", "subscription_confirmed"):
         if not session.get("auth"):
             return redirect("/login")
         from team_access import authorize

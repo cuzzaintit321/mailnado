@@ -293,6 +293,10 @@ The automated suite launches two independent Flask processes with different data
 
 An authorized host operator can run `python scripts/rotate_admin.py .env` (or pass the existing workspace's `.env.private` path) to rotate the administrator password hash **and** the Flask session-signing key atomically. The CLI prompts for the new password without putting it on the command line, requires restricted file permissions, and leaves other environment settings unchanged. Restart **only that workspace's application** afterward; old sessions become invalid. This is an operator recovery procedure, **not** public email-based customer account recovery.
 
+## Verified workspace request intake
+
+Public `/signup` remains off unless `SIGNUP_REQUESTS_ENABLED=1`, `WORKSPACE_REQUEST_CONFIRMATION_ENABLED=1`, an HTTPS `PUBLIC_BASE_URL`, a verified `SES_FROM` and `AWS_REGION` are configured. Requesters must confirm a 24-hour, single-use, SHA-256-hashed token sent through SES. Operators can only mark **verified** pending requests reviewed or declined; unverified or expired requests cannot be approved through the UI. The endpoint uses CSRF and bounded database request throttling. Confirmation failure leaves the request unverified. **Requests never create logins or Docker containers.** Full self-service onboarding, verified provider integration and abuse controls are still missing.
+
 ## Release preflight
 
 Run `python release_gate.py` (or `python release_gate.py --json`) to see blocking deployment configuration checks and external acceptance requirements. This offline tool is **intentionally incapable of certifying a production launch**: SES/SQS, public unsubscribe, tenant isolation, billing entitlement and security acceptance require separate end-to-end evidence. The isolated private Compose file explicitly forces live bulk sending, public forms, AI API requests and simulation workers off even if a stale environment file contains enabled flags.
