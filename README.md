@@ -8,7 +8,7 @@
 
 MailNado is a self-hosted email marketing platform built with Python, Flask, SQLite and Docker. Manage subscribers, design branded newsletters, segment audiences, evaluate campaigns and reconcile Amazon SES delivery outcomes from your own infrastructure.
 
-> Current release: development preview for private evaluation and operator-managed installations. Live delivery is an explicitly enabled single-recipient pilot; automated bulk sending and self-service account creation are not available yet.
+> Current release: development preview for private evaluation and operator-managed installations. A persistent, operator-approved SES campaign queue and UTC scheduling worker are available behind explicit configuration; public self-service accounts and real-world production verification are not yet available.
 
 ## Branding
 
@@ -139,6 +139,10 @@ Configure secret STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, STRIPE_SUCCESS_URL (H
 ### MailNado price IDs
 
 The three **inactive** live-mode Stripe products and their nonsecret recurring price identifiers are recorded in [MailNado billing price configuration](billing-prices.env.example). The price IDs can be added to each private deployment environment; secret keys, webhook signing secrets and HTTPS return URLs must be supplied separately. Do **not** activate products, charge subscribers or enable a public billing flow until tenant isolation, entitlement limits and staging tests are completed.
+
+## Operator-approved campaign delivery
+
+An optional, disabled-by-default SES queue is available at /campaign-queue. Operators can snapshot opted-in recipients, approve sends, schedule by UTC time and cancel unsent jobs. A dedicated worker reserves attempts before SES calls, never auto-retries unknown outcomes and enforces a configurable daily application cap of 1–1000 attempts. This has only been tested against a mocked SES client, not live AWS. Live usage requires LIVE_QUEUE_ENABLED=1, SES_FROM, AWS_REGION, SENDER_POSTAL_ADDRESS, PUBLIC_BASE_URL with functional public HTTPS unsubscribe, and independent verification of AWS quotas. The private yeet deployment remains disabled. Do not expose it to customers yet.
 
 ## Production roadmap
 
