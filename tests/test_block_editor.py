@@ -47,4 +47,4 @@ class BlockEditorTests(unittest.TestCase):
         path=f"/campaigns/{self.cid}/blocks"
         self.assertEqual(app.test_client().get(path).status_code,302)
         self.assertEqual(self.client.post(path,data={"kind":"text","text":"No csrf"}).status_code,403)
-        self.assertEqual(self.post(path,kind="button",text="Open",url="https://example.com").status_code,400)
+        self.assertEqual(self.post(path,kind="button",text="Open",url="http://example.com").status_code,400)
