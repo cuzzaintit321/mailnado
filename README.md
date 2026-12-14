@@ -62,6 +62,10 @@ An authenticated `/conversions` page accepts bounded CSV imports (`event_id,prov
 
 After manually opting into the non-production automation simulation profile with `docker compose --profile automation-simulation up -d --build`, a worker can advance up to 100 consent-checked automation steps per 30-second tick. The worker is disabled unless `AUTOMATION_SIMULATION_WORKER=1`. It writes simulated actions to SQLite, **never sends email**, and is not present in `compose.private.yaml`. Run a single worker per SQLite database. The operator can still process steps manually through the Automations page.
 
+## Operator API integrations
+
+Authenticated `/integrations` now issues revocable, SHA-256-hashed API tokens with explicit scopes for read-only contacts, read-only campaigns or idempotent suppression. `GET /api/v1/contacts`, `GET /api/v1/campaigns` and `POST /api/v1/suppressions` require Bearer tokens and have a database-backed 60-requests/minute/key limit. There is **no API capability to opt anyone in, override suppressions, create campaigns or send email**. Use only behind HTTPS and with appropriately scoped keys. This is not a full CRM/ecommerce integration or OAuth provider.
+
 ## Platform capabilities
 
 | Area | Available functionality |
