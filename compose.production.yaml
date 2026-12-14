@@ -37,6 +37,59 @@ services:
       timeout: 6s
       retries: 3
       start_period: 35s
+  live-queue-worker:
+    profiles: ["live-sending"]
+    build: .
+    command: ["python", "live_queue_worker.py"]
+    env_file:
+      - .env.production
+    environment:
+      DB_PATH: /data/mailnado.db
+      MAILNADO_DEPLOYMENT_MODE: production
+      COOKIE_SECURE: "1"
+      MAILNADO_REQUIRE_SUBSCRIPTION: "1"
+      LIVE_QUEUE_ENABLED: ${MAILNADO_LIVE_WORKER_ENABLED:-0}
+    volumes:
+      - mailnado-production-data:/data
+    networks:
+      - service-egress
+    read_only: true
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,size=64m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+    depends_on:
+      mailnado:
+        condition: service_healthy
+  ses-event-worker:
+    profiles: ["provider-events"]
+    build: .
+    command: ["python", "event_worker.py"]
+    env_file:
+      - .env.production
+    environment:
+      DB_PATH: /data/mailnado.db
+      MAILNADO_DEPLOYMENT_MODE: production
+      COOKIE_SECURE: "1"
+      MAILNADO_REQUIRE_SUBSCRIPTION: "1"
+    volumes:
+      - mailnado-production-data:/data
+    networks:
+      - service-egress
+    read_only: true
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,size=64m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+    depends_on:
+      mailnado:
+        condition: service_healthy
   backup-drill:
     profiles: ["backup"]
     build: .
