@@ -10,3 +10,8 @@ workspaces/
 
 # Locally generated isolated customer instances (contain secrets)
 private-workspaces/
+
+# Deployment credentials must stay out of Git
+.env.production
+.env.production.*
+!.env.production.example
