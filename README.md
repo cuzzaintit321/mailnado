@@ -58,6 +58,10 @@ Use `/campaigns/<id>/blocks` for a responsive saved HTML email preview with head
 
 An authenticated `/conversions` page accepts bounded CSV imports (`event_id,provider_id,email,converted_at,event_name`) for conversions independently recorded by an operator. Each item must match an accepted SES provider message and recipient, is deduplicated by event ID, and contributes to campaign-level event and unique-contact counts. **This is not automatically collected tracking, verified purchases or revenue reporting.** The system does not create tracking pixels or issue public conversion webhooks.
 
+## Optional automation simulation worker
+
+After manually opting into the non-production automation simulation profile with `docker compose --profile automation-simulation up -d --build`, a worker can advance up to 100 consent-checked automation steps per 30-second tick. The worker is disabled unless `AUTOMATION_SIMULATION_WORKER=1`. It writes simulated actions to SQLite, **never sends email**, and is not present in `compose.private.yaml`. Run a single worker per SQLite database. The operator can still process steps manually through the Automations page.
+
 ## Platform capabilities
 
 | Area | Available functionality |
