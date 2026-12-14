@@ -6,7 +6,7 @@ from test_workspace import app,db
 from owner_accounts import activate,authenticate,begin_invitation
 from owner_recovery import enabled,issue,reset,token_hash
 
-ENV={"OWNER_RECOVERY_ENABLED":"1","PUBLIC_BASE_URL":"https://mail.example.test",
+ENV={"OWNER_RECOVERY_ENABLED":"1","PUBLIC_BASE_URL":"https://mail.example.com",
      "SES_FROM":"sender@example.test","AWS_REGION":"us-east-1"}
 
 class OwnerRecoveryTests(unittest.TestCase):
