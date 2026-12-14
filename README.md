@@ -2,79 +2,132 @@
 
 # MailNado
 
-Self-hosted email marketing platform for managing subscribers, designing newsletters, organizing audiences and evaluating campaign delivery with Amazon SES.
+**Own your audience. Control your infrastructure. Build better campaigns.**
 
-**Development preview:** suitable for private evaluation and operator-managed workspaces. Public self-service signup and automated bulk sending are not yet supported.
+MailNado is a self-hosted email marketing platform built with Python, Flask, SQLite and Docker. Manage subscribers, design branded newsletters, segment audiences, evaluate campaigns and reconcile Amazon SES delivery outcomes from your own infrastructure.
 
-## Features
+> Current release: development preview for private evaluation and operator-managed installations. Live delivery is an explicitly enabled single-recipient pilot; automated bulk sending and self-service account creation are not available yet.
 
-- Subscriber management, CSV import, recorded consent and persistent suppression
-- Audience groups and eligible-recipient previews
-- Campaign drafts, reusable templates and branded HTML previews
-- Token-based unsubscribe confirmation
-- Persistent simulation queue and optional automatic simulation worker
-- Optional Amazon SES test and manually confirmed single-recipient campaign pilot
-- Delivery attempt reporting and provider message IDs
-- Isolated Docker workspace provisioning
-- SQLite backup utility and automated tests
+## Platform capabilities
+
+| Area | Available functionality |
+| --- | --- |
+| Subscribers | Contact management, CSV import, recorded consent, persistent suppression |
+| Audiences | Groups, membership management, eligible-recipient previews |
+| Segmentation | Saved domain and name rules, dynamic counts, static audience snapshots |
+| Campaigns | Draft creation, editing, deletion, planned UTC dates |
+| Templates | Reusable plain-text templates and branded HTML previews |
+| Email design | Brand name, accent color, responsive newsletter layout, sandboxed preview and HTML source |
+| Delivery | Persistent dry-run queue, optional scheduler, Amazon SES test and bounded live pilot |
+| Deliverability | Token-based unsubscribe, manual SES event reconciliation, permanent bounce and complaint suppression |
+| Analytics | Campaign attempts, acceptance, delivery, bounces, complaints, uncertain outcomes and CSV reporting |
+| Workspaces | Separate Docker instances, credentials, databases and volumes |
+| Onboarding | Optional workspace application intake and operator review |
+| Data ownership | JSON workspace export and verified SQLite backup utility |
+| Security | Hashed administrator password, CSRF protection, eight-hour sessions, loopback binding and opt-in live delivery |
 
 ## Quick start
 
-Clone the repository to a Docker host, run `bash setup.sh`, and choose an administrator password of at least 12 characters. The service binds to loopback port 8095. For remote access use an SSH tunnel, for example `ssh -L 8095:127.0.0.1:8095 yeet`, then open http://localhost:8095.
+Requires Docker Compose and OpenSSL.
 
-## Scheduling
+```bash
+git clone https://github.com/cuzzaintit321/mailnado.git
+cd mailnado
+bash setup.sh
+```
 
-Run `docker compose --profile simulation up -d --build` to enable the dry-run worker. Planned dates are UTC. Due drafts are simulated once for all eligible contacts; queued simulations are processed every 30 seconds. No live emails are sent by this worker.
+Choose an administrator password of at least 12 characters. Open http://localhost:8095 on the Docker host. For remote access, forward the loopback port over SSH:
 
-## Amazon SES
+```bash
+ssh -L 8095:127.0.0.1:8095 yeet
+```
 
-The test endpoint /delivery/test requires SES_TEST_ENABLED=1, SES_FROM, SES_TEST_RECIPIENT and AWS_REGION. The live pilot /live requires LIVE_PILOT_ENABLED=1, SES_FROM, AWS_REGION, PUBLIC_BASE_URL (HTTPS), SENDER_POSTAL_ADDRESS and a reachable unsubscribe endpoint. Supply AWS credentials through the SDK credential chain and verify identities as required by SES. Never commit credentials.
+## Campaign workflow
 
-The pilot requires explicit confirmation per recipient, limits attempts to ten per UTC day and blocks duplicate campaign-recipient attempts. Provider acceptance does not establish inbox delivery. Uncertain outcomes require reconciliation before retrying.
+1. Import contacts using UTF-8 CSV (email,name) and record valid subscriber consent. Imports default to unknown consent.
+2. Create audience groups or saved segments at /segments. Domain and name rules combine with AND; snapshots are static.
+3. Create a campaign draft or reuse a template. Customize the branded layout at /campaigns/<id>/design.
+4. Preview eligible recipients at /campaigns/<id>/preview and queue a dry run.
+5. Review simulation results at /delivery and live outcomes at /analytics.
 
-## Separate workspaces
+Suppressed addresses remain excluded even after contact deletion.
 
-Install requirements and run `python provision_workspace.py acme 8096`. Follow the printed Compose command. Each unique project has its own volume, administrator credentials and loopback port. Live sending is disabled in these instances.
+### Scheduling
 
-## Backups and tests
+```bash
+docker compose --profile simulation up -d --build
+```
 
-Run `python backup.py SOURCE_DB NEW_BACKUP_DB` on a host with access to the database. The utility uses SQLite's online backup API, creates a private file without overwriting existing files and checks integrity. Keep backups private and test restoration before relying on them.
+The optional worker processes queued simulations every 30 seconds and simulates due drafts once for all eligible contacts. Planned dates are UTC. This worker never sends live email.
 
-Install requirements and run `python -m unittest discover -s tests -v`.
+## Amazon SES integration
+
+Live functionality is disabled by default. Configure credentials through the AWS SDK credential chain; never commit them.
+
+| Mode | Required configuration |
+| --- | --- |
+| Test (/delivery/test) | SES_TEST_ENABLED=1, SES_FROM, SES_TEST_RECIPIENT, AWS_REGION |
+| Live pilot (/live) | LIVE_PILOT_ENABLED=1, SES_FROM, AWS_REGION, PUBLIC_BASE_URL (HTTPS), SENDER_POSTAL_ADDRESS |
+
+Verify sender and recipient identities as required by SES. The live pilot requires a reachable unsubscribe endpoint and explicit confirmation for each eligible recipient. It permits ten attempts per UTC day and blocks duplicate campaign-recipient attempts. Provider acceptance does not establish inbox delivery; reconcile uncertain outcomes before retrying.
+
+### Deliverability and analytics
+
+Import trusted SES event JSON arrays at /provider-events. Events are matched against recorded provider message IDs and recipients. Permanent bounces and complaints create persistent suppressions. Automatic authenticated event ingestion is not yet implemented.
+
+Visit /analytics for subscriber eligibility, suppression totals and campaign delivery outcomes. Download aggregate CSV reports at /analytics.csv. Simulations are excluded from live metrics.
+
+## Workspace management
+
+Install Python requirements and provision a separate instance:
+
+```bash
+python provision_workspace.py acme 8096
+```
+
+Follow the printed Compose command. Each unique project has its own database volume, credentials and loopback port. Live sending is disabled in these instances.
+
+Optional application intake at /signup is enabled with SIGNUP_REQUESTS_ENABLED=1. Administrators review applications at /workspace-requests. This does not automatically create accounts or provision containers. Keep disabled until TLS and external rate limiting are configured.
+
+## Data ownership and backups
+
+Download a consistent JSON export at /export, including contacts, consent, suppressions, campaigns, templates, audiences, segments, designs and delivery records. Credentials and unsubscribe tokens are excluded. JSON reimport is not supported.
+
+For a restorable database backup, run on a host with database access:
+
+```bash
+python backup.py SOURCE_DB NEW_BACKUP_DB
+```
+
+The utility uses SQLite's online backup API, refuses to overwrite an existing file and checks integrity. Stop the application and worker before restoring, preserve the existing database, and test restoration in a separate workspace. Protect backups and exports with encryption and restricted access.
+
+## Technology and testing
+
+Python · Flask · SQLite · Gunicorn · Docker Compose · Amazon SES (boto3)
+
+```bash
+pip install -r requirements.txt
+python -m unittest discover -s tests -v
+```
+
+GitHub Actions runs automated checks. See the Actions tab for current results.
 
 ## Production roadmap
 
 - Automated bulk delivery and live scheduling
-- Bounce and complaint processing, sender verification and deliverability monitoring
-- Self-service accounts, recovery, billing and engagement analytics
-- Deployment hardening, rate limiting, MFA, audit logging, restore drills and independent security review
+- Authenticated provider event ingestion, sender verification and deliverability monitoring
+- Self-service registration, account recovery and subscription billing
+- Engagement analytics, A/B testing and visual automation
+- Production hardening, rate limiting, MFA, audit logging and independent security review
 
-Do not expose the administrator interface publicly before completing deployment hardening. Never commit environment files or subscriber data.
-
-## Workspace access requests
-
-Optional public intake at /signup (SIGNUP_REQUESTS_ENABLED=1) collects workspace applications for operator review at /workspace-requests. It does not create accounts, verify addresses or provision containers. Keep disabled until TLS and external rate limiting are configured.
-
-## Provider event reporting
-
-Administrators can import trusted SES event JSON arrays at /provider-events. Events are matched against recorded provider message IDs and recipient addresses. Permanent bounces and complaints create persistent suppressions; delivery events are counted separately. This is manual reconciliation, not an authenticated automatic SNS webhook.
+Do not expose the administrator interface publicly before deployment hardening. Never commit environment files, credentials or subscriber data.
 
 ## License
 
-Copyright © 2026 Jason Edwards. All rights reserved. MailNado is proprietary software; see [LICENSE](LICENSE). Third-party dependencies retain their respective licenses.
+Copyright © 2026 Jason Edwards. All rights reserved.
 
-### Restore precautions
+MailNado is proprietary software. See [LICENSE](LICENSE). Third-party dependencies retain their respective licenses.
 
-Stop the application and simulation worker before restoring a database. Preserve the current database separately, verify the backup integrity, and restore into a test workspace before replacing production data. Keep database backups encrypted and access restricted.
+---
 
-## Campaign analytics
-
-Visit /analytics for subscriber eligibility, suppression totals and per-campaign live delivery outcomes. Export aggregate reports from /analytics.csv. Imported provider events are distinguished from SES acceptance; simulation jobs are excluded. Open and click tracking are not yet implemented.
-
-## Data portability
-
-Authenticated administrators can download a consistent JSON workspace export at /export. It includes subscriber consent, suppressions, campaigns, templates, audience memberships, designs and delivery records. Credentials and unsubscribe tokens are excluded. Protect exported personal data. Use the database backup utility for restoration; JSON reimport is not implemented.
-
-## Dynamic audience rules
-
-At /segments save exact email-domain and name-contains rules, combined with AND when both are present. Counts reflect current opted-in, non-suppressed contacts. Create an explicit audience snapshot for campaign previews and simulations. Snapshots are static; refresh by creating a new snapshot. Rules are included in workspace exports.
+Developed by [Jason Edwards](https://jasonpauledwards.com/).
