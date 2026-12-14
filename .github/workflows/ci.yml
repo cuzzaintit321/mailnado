@@ -33,6 +33,32 @@ jobs:
           cp .env.production.example .env.production
           trap 'rm -f .env.production' EXIT
           docker compose --env-file .env.production.example -f compose.production.yaml config --quiet
+      - name: Start the actual production Compose application and verify health
+        run: |
+          sed -i 's/^ADMIN_PASSWORD_HASH=.*/ADMIN_PASSWORD_HASH=scrypt:ci-placeholder/' .env.production
+          docker compose --env-file .env.production -f compose.production.yaml up -d --build --no-deps mailnado
+          docker compose --env-file .env.production -f compose.production.yaml ps
+          id=$(docker compose --env-file .env.production -f compose.production.yaml ps -q mailnado)
+          test -n "$id"
+          for n in $(seq 1 35); do
+            state=$(docker inspect --format '{{.State.Health.Status}}' "$id")
+            if [ "$state" = healthy ]; then
+              echo "Production Compose application healthcheck passed"
+              exit 0
+            fi
+            if [ "$state" = unhealthy ]; then
+              docker logs "$id"
+              exit 1
+            fi
+            sleep 2
+          done
+          docker logs "$id"
+          exit 1
+      - name: Remove production Compose test resources
+        if: always()
+        run: |
+          docker compose --env-file .env.production.example -f compose.production.yaml down -v --remove-orphans || true
+          rm -f .env.production
       - name: Validate the production HTTPS reverse proxy configuration
         run: |
           docker run --rm \
