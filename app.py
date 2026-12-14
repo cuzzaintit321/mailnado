@@ -42,7 +42,7 @@ with db() as connection:
 @app.before_request
 def guard():
     session.setdefault("csrf", secrets.token_hex(32))
-    if request.endpoint != "login" and not session.get("auth"):
+    if request.endpoint not in ("login", "unsubscribe") and not session.get("auth"):
         return redirect("/login")
     if request.method == "POST" and not secrets.compare_digest(
         request.form.get("csrf", ""), session.get("csrf", "")
@@ -118,6 +118,7 @@ def import_contacts():
 @app.post("/contacts/<int:contact_id>/delete")
 def delete_contact(contact_id):
     with db() as connection:
+        connection.execute("DELETE FROM audience_members WHERE contact_id=?", (contact_id,))
         connection.execute("DELETE FROM contacts WHERE id=?", (contact_id,))
     return redirect("/")
 
@@ -197,6 +198,9 @@ def delete_campaign(campaign_id):
         connection.execute("DELETE FROM campaigns WHERE id=? AND status='draft'", (campaign_id,))
     return redirect("/")
 
+from audience import register_audience
+register_audience(app, db)
+
 STYLE = """
 <style>
 :root {color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#0b1020;color:#e6ecff;font:15px/1.6 system-ui,-apple-system,sans-serif}
@@ -224,7 +228,7 @@ LOGIN = """<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name
 PAGE = """<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dashboard · MailNado</title>""" + STYLE + """</head><body>
 <header><h1>Mail<span>Nado</span></h1><p>Campaigns, contacts and smarter communication.</p></header>
 <main><div class="notice"><strong>Sandbox mode:</strong> Nothing sends email. A scheduled date is stored as a draft note only. Do not expose this prototype to the public internet.</div>
-<div class="grid"><section><h2>Contacts</h2><div class="stat">{{contact_count}}</div><p class="muted">Saved email addresses · {{eligible}} eligible by recorded consent</p></section><section><h2>Campaigns</h2><div class="stat">{{campaign_count}}</div><p class="muted">Saved campaign drafts</p></section></div>
+<div class="grid"><section><h2>Contacts</h2><div class="stat">{{contact_count}}</div><p class="muted">Saved email addresses · {{eligible}} eligible by recorded consent</p></section><section><h2>Campaigns</h2><div class="stat">{{campaign_count}}</div><p class="muted">Saved campaign drafts · <a href="/audiences">Manage audiences</a></p></section></div>
 <div class="grid"><section><h2>Add a contact</h2><p class="muted">Add only addresses you have permission to contact.</p>
 <form method="post" action="/contacts"><input type="hidden" name="csrf" value="{{session.csrf}}"><input type="email" name="email" required placeholder="Email address"><input name="name" placeholder="Name"><button>Add</button></form>
 <h2>Import contacts</h2><p class="muted">CSV columns: email,name · UTF-8 · max 2 MB or 10,000 rows.</p>
@@ -235,8 +239,8 @@ PAGE = """<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name=
 <label for="body">Message</label><textarea id="body" name="body" maxlength="50000" required placeholder="Write your newsletter..."></textarea>
 <button>Save draft</button></form></section></div>
 <section><h2>Contacts <small>(latest 500)</small></h2><div style="overflow-x:auto"><table><thead><tr><th>Email</th><th>Name</th><th>Consent</th><th></th></tr></thead><tbody>
-{% for c in contacts %}<tr><td>{{c.email}}</td><td>{{c.name}}</td><td>{{c.effective_consent}}<form method="post" action="/contacts/{{c.id}}/consent"><input type="hidden" name="csrf" value="{{session.csrf}}"><select name="status"><option value="unknown">Unknown</option><option value="opted_in">Opted in</option><option value="unsubscribed">Unsubscribe</option></select><input name="note" placeholder="Consent source / evidence"><button>Update</button></form></td><td><form method="post" action="/contacts/{{c.id}}/delete"><input type="hidden" name="csrf" value="{{session.csrf}}"><button class="danger" aria-label="Delete {{c.email}}">Delete</button></form></td></tr>{% else %}<tr><td colspan="4">No contacts yet.</td></tr>{% endfor %}
+{% for c in contacts %}<tr><td>{{c.email}}</td><td>{{c.name}}</td><td>{{c.effective_consent}}<form method="post" action="/contacts/{{c.id}}/consent"><input type="hidden" name="csrf" value="{{session.csrf}}"><select name="status"><option value="unknown">Unknown</option><option value="opted_in">Opted in</option><option value="unsubscribed">Unsubscribe</option></select><input name="note" placeholder="Consent source / evidence"><button>Update</button></form></td><td><form method="post" action="/contacts/{{c.id}}/delete"><input type="hidden" name="csrf" value="{{session.csrf}}"><button class="danger" aria-label="Delete {{c.email}}">Delete</button></form><form method="post" action="/contacts/{{c.id}}/unsubscribe-link"><input type="hidden" name="csrf" value="{{session.csrf}}"><button>Unsubscribe link</button></form></td></tr>{% else %}<tr><td colspan="4">No contacts yet.</td></tr>{% endfor %}
 </tbody></table></div></section>
-<section><h2>Saved campaigns</h2>{% for c in campaigns %}<div class="campaign"><h3>{{c.subject}}</h3><span class="pill">{{c.status}}</span> <small>{% if c.scheduled %}Planned: {{c.scheduled}}{% else %}Unscheduled{% endif %}</small><p>{{c.body}}</p><details><summary>Edit draft</summary><form class="stack" method="post" action="/campaigns/{{c.id}}/edit"><input type="hidden" name="csrf" value="{{session.csrf}}"><input name="subject" value="{{c.subject}}" required><input type="datetime-local" name="scheduled" value="{{c.scheduled}}"><textarea name="body" required>{{c.body}}</textarea><button>Save changes</button></form></details><form method="post" action="/campaigns/{{c.id}}/delete"><input type="hidden" name="csrf" value="{{session.csrf}}"><button class="danger">Delete draft</button></form></div>{% else %}<p class="muted">No campaigns yet. Create your first draft above.</p>{% endfor %}</section>
+<section><h2>Saved campaigns</h2>{% for c in campaigns %}<div class="campaign"><h3>{{c.subject}}</h3><a href="/campaigns/{{c.id}}/preview">Preview and audience</a><span class="pill">{{c.status}}</span> <small>{% if c.scheduled %}Planned: {{c.scheduled}}{% else %}Unscheduled{% endif %}</small><p>{{c.body}}</p><details><summary>Edit draft</summary><form class="stack" method="post" action="/campaigns/{{c.id}}/edit"><input type="hidden" name="csrf" value="{{session.csrf}}"><input name="subject" value="{{c.subject}}" required><input type="datetime-local" name="scheduled" value="{{c.scheduled}}"><textarea name="body" required>{{c.body}}</textarea><button>Save changes</button></form></details><form method="post" action="/campaigns/{{c.id}}/delete"><input type="hidden" name="csrf" value="{{session.csrf}}"><button class="danger">Delete draft</button></form></div>{% else %}<p class="muted">No campaigns yet. Create your first draft above.</p>{% endfor %}</section>
 <section><h2>Template library</h2><form class="stack" method="post" action="/templates"><input type="hidden" name="csrf" value="{{session.csrf}}"><input name="name" placeholder="Template name" required><input name="subject" placeholder="Subject" required><textarea name="body" placeholder="Reusable message" required></textarea><button>Save template</button></form>{% for t in templates %}<div class="campaign"><h3>{{t.name}}</h3><p>{{t.subject}}</p><form method="post" action="/templates/{{t.id}}/use"><input type="hidden" name="csrf" value="{{session.csrf}}"><button>Create draft</button></form><form method="post" action="/templates/{{t.id}}/delete"><input type="hidden" name="csrf" value="{{session.csrf}}"><button class="danger">Delete template</button></form></div>{% endfor %}</section><form method="post" action="/logout"><input type="hidden" name="csrf" value="{{session.csrf}}"><button class="danger">Sign out</button></form>
 </main></body></html>"""
