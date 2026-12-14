@@ -60,10 +60,16 @@ def guard():
         return None
     if request.path.startswith("/unsubscribe-one-click/"):
         return None  # RFC 8058 bearer token; unmatched methods receive HTTP 405
-    if request.endpoint not in ("login", "unsubscribe", "unsubscribe_one_click", "signup", "verify_workspace_request", "workspace_request_verified", "landing_page", "confirm_subscription", "subscription_confirmed"):
+    if request.endpoint not in ("login", "unsubscribe", "unsubscribe_one_click", "signup", "verify_workspace_request", "workspace_request_verified", "activate_owner", "landing_page", "confirm_subscription", "subscription_confirmed"):
         if not session.get("auth"):
             return redirect("/login")
         from team_access import authorize
+        from owner_accounts import authorize as authorize_owner,owner_active
+        if session.get("owner_id") is not None:
+            if not authorize_owner(db,session):abort(403)
+        elif session.get("viewer_id") is None and owner_active(db):
+            # A signed legacy bootstrap session loses access on activation.
+            abort(403)
         if not authorize(db,session,request.endpoint,request.method):
             abort(403)
     if request.method == "POST" and not secrets.compare_digest(
@@ -96,12 +102,14 @@ def login():
             if row and row["failures"]>=10:
                 abort(429,"Too many sign-in attempts. Try again in 15 minutes.")
             from admin_mfa import verify
-            from team_access import authenticate
+            from team_access import authenticate as authenticate_viewer
+            from owner_accounts import authenticate as authenticate_owner,owner_active
             email=request.form.get("email","").strip()
-            viewer_id=(authenticate(db,email,request.form.get("password","")) if email else None)
-            valid=(bool(viewer_id) if email else
-                   check_password_hash(os.environ["ADMIN_PASSWORD_HASH"],
-                                       request.form.get("password", "")))
+            password=request.form.get("password","")
+            owner=(authenticate_owner(db,email,password) if email else None)
+            viewer_id=(authenticate_viewer(db,email,password) if email and not owner else None)
+            valid=(bool(owner or viewer_id) if email else
+                   not owner_active(db) and check_password_hash(os.environ["ADMIN_PASSWORD_HASH"],password))
             valid=valid and verify(request.form.get("totp", ""))
             if valid:
                 c.execute("DELETE FROM login_limits WHERE bucket=?",(bucket,))
@@ -110,7 +118,9 @@ def login():
         if valid:
             session.clear()
             session.update(auth=True, csrf=secrets.token_hex(32))
-            if viewer_id is not None:
+            if owner:
+                session["owner_id"],session["owner_version"]=owner
+            elif viewer_id is not None:
                 from team_access import credential_version
                 session["viewer_id"]=viewer_id
                 session["viewer_version"]=credential_version(db,viewer_id)
@@ -323,6 +333,8 @@ from audit_log import register_audit
 register_audit(app, db)
 from team_access import register_team
 register_team(app, db)
+from owner_accounts import register_owner
+register_owner(app, db)
 
 STYLE = """
 <style>
@@ -380,7 +392,7 @@ details summary{cursor:pointer;color:#9cc4ff}
 </style>
 """
 
-LOGIN = """<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Login · MailNado</title>""" + STYLE + """</head><body><header><h1>Mail<span>Nado</span></h1><p>Email marketing, without the storm.</p></header><main style="max-width:490px"><section><h2>Administrator sign in</h2><form class="stack" method="post"><input type="hidden" name="csrf" value="{{session.csrf}}"><label for="email">Viewer email (leave empty for workspace administrator)</label>
+LOGIN = """<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Login · MailNado</title>""" + STYLE + """</head><body><header><h1>Mail<span>Nado</span></h1><p>Email marketing, without the storm.</p></header><main style="max-width:490px"><section><h2>Administrator sign in</h2><form class="stack" method="post"><input type="hidden" name="csrf" value="{{session.csrf}}"><label for="email">Account email (leave blank only before owner activation)</label>
 <input id="email" name="email" type="email" maxlength="254" autocomplete="username">
 <label for="password">Password</label><input id="password" type="password" name="password" autocomplete="current-password" required>
 {% if mfa_required %}<label for="totp">Authenticator code</label>
