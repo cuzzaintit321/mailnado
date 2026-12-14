@@ -18,6 +18,10 @@ The MailNado envelope-vortex logo appears on login, dashboard and other HTML adm
 
 The new authenticated [Settings](#workspace-settings-and-navigation) screen stores workspace name, draft sender display name, reply-to reference, subject prefix, and default signature in the isolated workspace database. Subject prefix and signature apply to newly created campaign drafts only. Settings do not activate SES sending, configure Stripe, change consent status, or alter existing drafts. The dashboard now has navigation to Settings, Billing, Audiences, Analytics and Delivery.
 
+## Dashboard experience
+
+The responsive dark dashboard now includes a workspace overview, four real SQLite-backed summary metrics, a focused campaign composer, audience import tools, and separate navigation for analytics, billing, segmentation, settings, SES and exports. Existing form actions, recorded-consent safeguards and private-mode delivery restrictions are preserved. No sample metrics or fabricated analytics are shown.
+
 ## Platform capabilities
 
 | Area | Available functionality |
