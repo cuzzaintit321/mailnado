@@ -15,6 +15,8 @@ import sqlite3
 import tempfile
 from datetime import datetime, timezone
 
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from backup import backup
 
 BUCKET = re.compile(r"^(?!.*\.\.)(?!.*\.-)(?!.*-\.)(?![0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$)[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$")
