@@ -14,7 +14,7 @@ This is a feature audit, not a claim of competitive equivalence.
 | Scheduled campaign sends | Partial; opt-in SES queue | Live SES integration, quotas, deliverability |
 | Delivery/bounce/complaint reporting | Partial SES event reconciliation | Production SNS/SQS integration |
 | Open/click/conversion reporting | Missing | Privacy-aware tracking and measurement |
-| A/B campaign experiments | Missing | Assignment, significance, winner logic |
+| A/B subject-line experiments | Partial; reproducible split for queued recipients | Live integration, conversions, significance, winner logic |
 | Signup forms | Missing | Secure double opt-in, abuse controls |
 | Landing pages | Missing | Hosted page builder, analytics, submissions |
 | Multi-step automation and autoresponders | Missing | Trigger/action workflow engine |

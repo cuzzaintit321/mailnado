@@ -29,6 +29,11 @@ def initialize(db):
             UNIQUE(queue_id,email));
         CREATE INDEX IF NOT EXISTS campaign_jobs_pick ON campaign_jobs(queue_id,state,id);
         """)
+        columns={r["name"] for r in c.execute("PRAGMA table_info(campaign_jobs)")}
+        if "variant" not in columns:
+            c.execute("ALTER TABLE campaign_jobs ADD COLUMN variant TEXT NOT NULL DEFAULT ''")
+        if "subject_override" not in columns:
+            c.execute("ALTER TABLE campaign_jobs ADD COLUMN subject_override TEXT NOT NULL DEFAULT ''")
 
 def prepare(db,campaign,group=None,now=None):
     now=now or datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M")
@@ -47,6 +52,14 @@ def prepare(db,campaign,group=None,now=None):
                    WHERE consent='opted_in' AND email NOT IN (SELECT email FROM suppressions)
                    AND (? IS NULL OR id IN (SELECT contact_id FROM audience_members WHERE audience_id=?))""",
                   (queue,group,group))
+        experiment=c.execute("SELECT subject_b FROM subject_experiments WHERE campaign_id=?",
+                             (campaign,)).fetchone()
+        if experiment:
+            from experiments import variant_for
+            jobs=c.execute("SELECT id,email FROM campaign_jobs WHERE queue_id=?",(queue,)).fetchall()
+            c.executemany("UPDATE campaign_jobs SET variant=?,subject_override=? WHERE id=?",
+                ((v, experiment["subject_b"] if v=="B" else draft["subject"], j["id"])
+                 for j in jobs for v in [variant_for(campaign,j["email"])]))
         return queue
 
 def approve(db,qid):
@@ -73,7 +86,8 @@ def claim(db,now=None):
         c.execute("BEGIN IMMEDIATE")
         if c.execute("SELECT COUNT(*) FROM live_attempts WHERE date(created_at)=date('now')").fetchone()[0]>=limit():
             return None
-        row=c.execute("""SELECT j.id,j.email,j.queue_id,q.campaign_id,q.subject,q.body
+        row=c.execute("""SELECT j.id,j.email,j.queue_id,q.campaign_id,
+                      COALESCE(NULLIF(j.subject_override,''),q.subject) AS subject,q.body
                       FROM campaign_jobs j JOIN campaign_queues q ON j.queue_id=q.id
                       WHERE j.state='queued' AND q.state='approved' AND q.scheduled<=?
                       ORDER BY q.scheduled,j.id LIMIT 1""",(now,)).fetchone()
