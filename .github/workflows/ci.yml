@@ -82,7 +82,7 @@ jobs:
           base="http://127.0.0.1:18096"
           for attempt in range(35):
               try:
-                  with urllib.request.urlopen(base+"/healthz",timeout=2) as response:
+                  with urllib.request.urlopen(urllib.request.Request(base+"/healthz",headers={"Host":"mail.example.com"}),timeout=2) as response:
                       assert response.status==200
                   break
               except Exception:
