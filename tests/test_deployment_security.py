@@ -40,6 +40,21 @@ class DeploymentSecurityTests(unittest.TestCase):
     def test_reject_invalid_mode(self):
         with self.assertRaises(ValueError):validate({"MAILNADO_DEPLOYMENT_MODE":"unknown"})
 
+class ProductionRequestHostBoundaryTests(unittest.TestCase):
+    def test_trusted_hosts_are_checked_before_private_and_public_routes(self):
+        # Production startup sets TRUSTED_HOSTS; simulate the setting on the
+        # shared private test app without permanently changing its configuration.
+        from unittest.mock import patch
+        from test_workspace import app
+        with patch.dict(app.config, {"TRUSTED_HOSTS": ["mail.example.com"]}):
+            for path in ("/healthz", "/login", "/"):
+                with self.subTest(path=path):
+                    self.assertEqual(app.test_client().get(path,
+                        headers={"Host": "evil.example.com"}).status_code, 400)
+                    allowed=app.test_client().get(path,
+                        headers={"Host": "mail.example.com"})
+                    self.assertNotEqual(allowed.status_code,400)
+
 class PublicAccountOriginTests(unittest.TestCase):
     def test_public_https_origin_accepts_only_canonical_root(self):
         for value in ("https://mail.example.com", "https://mail.example.com/",
