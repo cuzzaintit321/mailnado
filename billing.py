@@ -121,8 +121,14 @@ def register_billing(app,db):
                     and (not w["customer_id"] or w["customer_id"]==cust)):
                     sub=obj.get("subscription")
                     if isinstance(sub,dict): sub=sub.get("id")
-                    c.execute("UPDATE billing_workspace SET customer_id=?,subscription_id=? WHERE id=1",
-                              (cust,sub if isinstance(sub,str) else ""))
+                    # An old or unrelated checkout must never swap an existing
+                    # subscription binding. Replacing subscriptions requires
+                    # deliberate operator reconciliation, not a stale webhook.
+                    if (isinstance(sub,str) and sub.startswith("sub_")
+                        and (not w["subscription_id"] or w["subscription_id"]==sub)
+                        and event_created>=w["subscription_event_created"]):
+                        c.execute("""UPDATE billing_workspace SET
+                            customer_id=?,subscription_id=? WHERE id=1""",(cust,sub))
             elif cust and cust==w["customer_id"]:
                 if kind.startswith("customer.subscription."):
                     m=obj.get("metadata") or {}

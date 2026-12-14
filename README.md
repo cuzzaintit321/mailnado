@@ -303,7 +303,7 @@ A host administrator can now provision a **separate private instance** only from
 
 ## Manual Stripe subscription reconciliation
 
-The authenticated workspace owner can request a fresh provider read through `POST /billing/reconcile` (or the **Verify current subscription with Stripe** control). This checks the Stripe subscription's ID, customer ID and MailNado workspace metadata against the existing local binding, then updates the stored status and plan price. Unknown provider states, mismatched identities, missing Stripe credentials and unavailable API responses do not grant an entitlement. Reconciliation never sends email or changes customer subscription settings. It must be validated using real Stripe test-mode data; this does not establish a complete multi-tenant billing system or compensate for all missed checkout events.
+The authenticated workspace owner can request a fresh provider read through `POST /billing/reconcile` (or the **Verify current subscription with Stripe** control). This checks the Stripe subscription's ID, customer ID and MailNado workspace metadata against the existing local binding, then updates the stored status and plan price. Unknown provider states, mismatched identities, missing Stripe credentials and unavailable API responses do not grant an entitlement. Checkout-completion events also refuse to replace an existing subscription with an unrelated subscription ID, or to apply an event older than the recorded subscription state. Reconciliation never sends email or changes customer subscription settings. It must be validated using real Stripe test-mode data; this does not establish a complete multi-tenant billing system or compensate for all missed checkout events.
 
 ## Release preflight
 

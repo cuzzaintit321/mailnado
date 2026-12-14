@@ -49,6 +49,33 @@ class StripeOrderingTests(unittest.TestCase):
         self.post(self.event("evt_ordering_5","customer.subscription.updated",200,"active"))
         self.post(self.event("evt_ordering_6","customer.subscription.deleted",200,"canceled"))
         self.assertEqual(self.status(),("canceled",200))
+    def test_checkout_cannot_replace_existing_subscription(self):
+        checkout={"id":"evt_ordering_checkout","type":"checkout.session.completed",
+          "created":300,"data":{"object":{
+          "id":"cs_test_other","mode":"subscription","payment_status":"paid",
+          "customer":"cus_ordering","subscription":"sub_unrelated",
+          "client_reference_id":self.key,
+          "metadata":{"application":"mailnado","workspace_key":self.key}}}}
+        self.post(checkout)
+        with db() as c:
+            row=c.execute("SELECT subscription_id FROM billing_workspace WHERE id=1").fetchone()
+            self.assertEqual(row[0],"sub_ordering")
+        # A properly scoped checkout for the existing subscription remains idempotent.
+        checkout["id"]="evt_ordering_checkout_valid"
+        checkout["data"]["object"]["subscription"]="sub_ordering"
+        self.post(checkout)
+        with db() as c:
+            self.assertEqual(c.execute("SELECT subscription_id FROM billing_workspace WHERE id=1").fetchone()[0],"sub_ordering")
+    def test_stale_checkout_cannot_restore_recorded_binding(self):
+        with db() as c:
+            c.execute("UPDATE billing_workspace SET subscription_event_created=350 WHERE id=1")
+        checkout={"id":"evt_ordering_checkout_stale","type":"checkout.session.completed",
+          "created":250,"data":{"object":{
+          "mode":"subscription","payment_status":"paid","customer":"cus_ordering",
+          "subscription":"sub_ordering","client_reference_id":self.key,
+          "metadata":{"application":"mailnado","workspace_key":self.key}}}}
+        self.post(checkout)
+        self.assertEqual(self.status(),("none",350))
     def test_malformed_timestamp_does_not_mutate(self):
         with patch.dict(os.environ,self.env),patch("stripe.Webhook.construct_event",
                     return_value=self.event("evt_ordering_7","customer.subscription.updated",None)):
