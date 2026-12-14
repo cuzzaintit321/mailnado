@@ -21,6 +21,25 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt pip-audit
           python -m pip_audit --strict --progress-spinner off
+  production-compose-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate the production Compose topology without deploying
+        run: |
+          cp .env.production.example .env.production
+          trap 'rm -f .env.production' EXIT
+          docker compose --env-file .env.production.example -f compose.production.yaml config --quiet
+      - name: Validate the production HTTPS reverse proxy configuration
+        run: |
+          docker run --rm \
+            -v "$PWD/Caddyfile.production:/etc/caddy/Caddyfile:ro" \
+            -e MAILNADO_DOMAIN=mail.example.com -e ACME_EMAIL=admin@example.com \
+            caddy:2-alpine caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+
   test:
     runs-on: ubuntu-latest
     steps:
