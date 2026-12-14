@@ -10,6 +10,20 @@ MailNado is a self-hosted email marketing platform built with Python, Flask, SQL
 
 > Current release: development preview for private evaluation and operator-managed installations. A persistent, operator-approved SES campaign queue and UTC scheduling worker are available behind explicit configuration; public self-service accounts and real-world production verification are not yet available.
 
+## At a glance
+
+| Category | Available in the development preview | Not yet production-complete |
+| --- | --- | --- |
+| Contact marketing | Consent-aware contacts, CSV import, custom fields, tags, audiences, segments and personalization | Large-scale validation and enterprise permissions |
+| Campaign creation | Drafts, templates, A/B subject allocation, HTML block preview/export and content preflight | Full drag-and-drop design and approved HTML sending |
+| Onboarding | Hosted opt-in pages with email confirmation, disabled by default | Live SES testing, advanced anti-abuse and self-service tenant signup |
+| Automation | Timed simulation journeys, confirmed-signup triggers and optional simulation worker | Live triggered delivery, branching and production scheduler |
+| Analytics | SES event reconciliation plus operator-imported opens, clicks and conversions | Trusted automatic attribution and independent measurement |
+| Integrations | Scoped REST API, optional AI writer, social planner and Stripe workspace billing | CRM/ecommerce OAuth, social publishing and plan enforcement |
+| Operations | Local audit log, JSON export, SQLite backups and optional administrator TOTP | Multi-tenant identity, RBAC, security audit and production hosting |
+
+**Quick navigation:** [Campaign workflow](#campaign-workflow) · [Integrations](#operator-api-integrations) · [Deployment](#quick-start) · [Release acceptance](#release-acceptance)
+
 ## Branding
 
 The MailNado envelope-vortex logo appears on login, dashboard and other HTML administration pages, as well as the browser favicon. The existing cover image remains unchanged. The branding helper does not alter sent emails, campaign exports or JSON responses.
@@ -28,7 +42,7 @@ See [the honest feature comparison](ICONTACT_PARITY.md) for implemented, partial
 
 ## A/B subject-line experiments
 
-An authenticated `/experiments` screen supports saving a subject B for a campaign before queue preparation. An immutable, deterministic A/B assignment is recorded for each consented queued recipient, and the queue sends the assigned subject on an explicitly approved SES send. Reporting shows assigned, accepted, delivered and adverse-event counts, **not statistically proven winners**; open/click measurement is not implemented. This has only been verified in automated tests, not real SES experiments.
+An authenticated `/experiments` screen supports saving a subject B for a campaign before queue preparation. An immutable, deterministic A/B assignment is recorded for each consented queued recipient, and the queue sends the assigned subject on an explicitly approved SES send. Reporting shows assigned, accepted, delivered and adverse-event counts, **not statistically proven winners**; open/click evidence can be imported separately, but automated measurement and statistical winner selection are not implemented. This has only been verified in automated tests, not real SES experiments.
 
 ## Contact personalization
 
@@ -44,7 +58,7 @@ Each saved campaign has an authenticated `/campaigns/<id>/preflight` page with a
 
 ## Automation journey simulator
 
-Authenticated admins can create sequential journeys at `/automations` with **wait** and **simulate campaign** steps, manually enroll contacts with recorded consent or auto-enroll into explicitly configured journeys after confirmed double opt-in, activate/pause dry runs and advance due steps. Enrollment and simulated actions are persisted; suppressions and consent are checked before every step. Journey editing is blocked after enrollment. **No automation sends email or enrolls contacts automatically.** Live triggered workflows, conditional branching, a scheduled worker and full automation-builder UX are still missing.
+Authenticated admins can create sequential journeys at `/automations` with **wait** and **simulate campaign** steps, manually enroll contacts with recorded consent or auto-enroll into explicitly configured journeys after confirmed double opt-in, activate/pause dry runs and advance due steps. Enrollment and simulated actions are persisted; suppressions and consent are checked before every step. Journey editing is blocked after enrollment. **No automation journey sends email.** Confirmed-signup triggers can automatically enroll eligible subscribers into configured simulation journeys. An optional scheduled **simulation** worker exists, but live triggered workflows, branching and full automation-builder UX are still missing.
 
 ## Block-based email composer
 
@@ -52,7 +66,7 @@ Use `/campaigns/<id>/blocks` for a responsive saved HTML email preview with head
 
 ## Engagement analytics from trusted operator imports
 
-`/engagement` allows an authenticated administrator to import a bounded CSV of open/click evidence matching **existing SES provider IDs and recipients**, deduplicate events and review total and unique counts by campaign. It does **not** automatically track opens/clicks; sources are operator-supplied and must be trusted independently. Privacy proxies and link scanners may generate events. No URL rewriting, pixels or third-party tracking are enabled. Actual conversion tracking remains unimplemented.
+`/engagement` allows an authenticated administrator to import a bounded CSV of open/click evidence matching **existing SES provider IDs and recipients**, deduplicate events and review total and unique counts by campaign. It does **not** automatically track opens/clicks; sources are operator-supplied and must be trusted independently. Privacy proxies and link scanners may generate events. No URL rewriting, pixels or third-party tracking are enabled. Conversion records can be imported separately at /conversions; neither open/click nor conversion data are automatically tracked or independently verified.
 
 ## Conversion attribution from operator evidence
 
@@ -64,7 +78,7 @@ After manually opting into the non-production automation simulation profile with
 
 ## Operator API integrations
 
-Authenticated `/integrations` now issues revocable, SHA-256-hashed API tokens with explicit scopes for read-only contacts, read-only campaigns idempotent suppression or controlled tag updates. `GET /api/v1/contacts`, `GET /api/v1/campaigns` and `POST /api/v1/suppressions` require Bearer tokens and have a database-backed 60-requests/minute/key limit. There is **no API capability to opt anyone in, override suppressions, create campaigns or send email**. Use only behind HTTPS and with appropriately scoped keys. This is not a full CRM/ecommerce integration or OAuth provider.
+Authenticated `/integrations` now issues revocable, SHA-256-hashed API tokens with explicit scopes for read-only contacts, read-only campaigns, idempotent suppression, or controlled tag updates. `GET /api/v1/contacts`, `GET /api/v1/campaigns` and `POST /api/v1/suppressions` require Bearer tokens and have a database-backed 60-requests/minute/key limit. There is **no API capability to opt anyone in, override suppressions, create campaigns or send email**. Use only behind HTTPS and with appropriately scoped keys. Contact tag integrations additionally support `POST /api/v1/contacts/<id>/tags` and `DELETE /api/v1/contacts/<id>/tags/<tag>` with the `contacts:tag` scope. This is not a full CRM/ecommerce integration or OAuth provider.
 
 ## Audit logging and expanded workspace exports
 
@@ -86,21 +100,22 @@ Configure a securely generated base32 `ADMIN_TOTP_SECRET` as an environment secr
 
 ## Platform capabilities
 
-| Area | Available functionality |
+| Area | Current functionality |
 | --- | --- |
-| Subscribers | Contact management, CSV import, tags, custom fields, recorded consent, persistent suppression |
-| Audiences | Groups, membership management, eligible-recipient previews |
-| Segmentation | Saved domain, name, and exact-tag rules; dynamic counts and static audience snapshots |
-| Campaigns | Draft creation, editing, deletion, planned UTC dates |
-| Templates | Reusable plain-text templates and branded HTML previews |
-| Email design | Brand name, accent color, responsive newsletter layout, sandboxed preview and HTML source |
-| Delivery | Persistent dry-run queue, optional scheduler, Amazon SES test and bounded live pilot |
-| Deliverability | Token-based unsubscribe, manual SES event reconciliation, permanent bounce and complaint suppression |
-| Analytics | Campaign attempts, acceptance, delivery, bounces, complaints, uncertain outcomes and CSV reporting |
-| Workspaces | Separate Docker instances, credentials, databases and volumes |
-| Onboarding | Optional workspace application intake and operator review |
-| Data ownership | JSON workspace export and verified SQLite backup utility |
-| Security | Hashed administrator password, CSRF protection, eight-hour sessions, loopback binding and opt-in live delivery |
+| Subscribers | Contact CRUD, CSV import, consent evidence, tags, custom fields and persistent suppression |
+| Audiences and segments | Group membership, saved domain/name/exact-tag filters, recipient previews |
+| Campaign composition | Drafts, templates, personalization, advisory preflight, A/B subject split, block-based HTML preview/export |
+| Signup and landing pages | Draft/published landing templates and guarded double opt-in, disabled by default |
+| Automation | Consent-aware wait/simulate journeys; manual and confirmed-signup triggers; optional simulation worker |
+| Delivery | Persistent dry runs; separately gated SES test, single-recipient pilot, and approved live campaign queue |
+| Reporting | Provider acceptance, delivery, bounce, complaint, uncertain outcomes and operator-imported engagement/conversion records |
+| Integrations | Scoped revocable API with contact/campaign read, suppression and tag operations; optional AI writer; manual social calendar |
+| Operations | JSON data export, restorable SQLite backup utility, metadata audit log, optional administrator TOTP |
+| Billing and workspaces | Separate operator-provisioned installations and optional Stripe screens; **not** self-service SaaS |
+
+## Deployment status
+
+**MailNado is not installed on yeet.** That private installation, its Docker containers and local data volume were removed. The repository is still available for a future deployment. Nothing in this README change reinstalls it or enables live services.
 
 ## Isolated private deployment
 
@@ -119,7 +134,7 @@ bash setup.sh
 Choose an administrator password of at least 12 characters. Open http://localhost:8095 on the Docker host. For remote access, forward the loopback port over SSH:
 
 ```bash
-ssh -L 8095:127.0.0.1:8095 yeet
+ssh -L 8095:127.0.0.1:8095 your-server
 ```
 
 ## Campaign workflow
@@ -204,17 +219,19 @@ The three **inactive** live-mode Stripe products and their nonsecret recurring p
 
 ## Operator-approved campaign delivery
 
-An optional, disabled-by-default SES queue is available at /campaign-queue. Operators can snapshot opted-in recipients, approve sends, schedule by UTC time and cancel unsent jobs. A dedicated worker reserves attempts before SES calls, reconciles matching SES delivery, permanent bounce and complaint events with queue status, never auto-retries unknown outcomes and enforces a configurable daily application cap of 1–1000 attempts. This has only been tested against a mocked SES client, not live AWS. Live usage requires LIVE_QUEUE_ENABLED=1, SES_FROM, AWS_REGION, SENDER_POSTAL_ADDRESS, PUBLIC_BASE_URL with functional public HTTPS unsubscribe, and independent verification of AWS quotas. The private yeet deployment remains disabled. Do not expose it to customers yet.
+An optional, disabled-by-default SES queue is available at /campaign-queue. Operators can snapshot opted-in recipients, approve sends, schedule by UTC time and cancel unsent jobs. A dedicated worker reserves attempts before SES calls, reconciles matching SES delivery, permanent bounce and complaint events with queue status, never auto-retries unknown outcomes and enforces a configurable daily application cap of 1–1000 attempts. This has only been tested against a mocked SES client, not live AWS. Live usage requires LIVE_QUEUE_ENABLED=1, SES_FROM, AWS_REGION, SENDER_POSTAL_ADDRESS, PUBLIC_BASE_URL with functional public HTTPS unsubscribe, and independent verification of AWS quotas. The previous private installation on yeet was removed; the repository remains on GitHub. Do not expose it to customers yet.
 
 ## Production roadmap
 
-- Automated bulk delivery and live scheduling
-- Authenticated provider event ingestion, sender verification and deliverability monitoring
-- Self-service registration, account recovery and subscription billing
-- Engagement analytics, A/B testing and visual automation
-- Production hardening, rate limiting, MFA, audit logging and independent security review
+Existing implementation does **not** yet establish iContact feature parity or commercial readiness. Before removing the development-preview warning, complete and verify:
 
-Do not expose the administrator interface publicly before deployment hardening. Never commit environment files, credentials or subscriber data.
+- Secure tenant-isolated self-service signup, verified accounts, team roles, MFA and account recovery, with subscription entitlements enforced.
+- Real SES/SQS staging tests, verified sending domain, restricted AWS permissions, public unsubscribe, consent auditing, suppression reconciliation, rate limits and provider quotas.
+- Live triggered automation with a durable worker, branching and approval safeguards; full visual editor with media management and approved HTML delivery.
+- Independently authenticated open/click/conversion measurement, and real CRM/ecommerce plus authorized social platform integrations.
+- Production hosting behind TLS, backups and restore drills, monitoring, abuse controls and independent security review.
+
+See [iContact feature-parity checklist](ICONTACT_PARITY.md) and [release acceptance gates](RELEASE.md). GitHub Actions passing is necessary but not proof of production security or deliverability. Never commit API keys, environment files, passwords or subscriber data.
 
 ## License
 
@@ -236,4 +253,4 @@ A persistent workspace-wide limit blocks password attempts after ten failures wi
 
 ## Release acceptance
 
-See [commercial release acceptance checklist](RELEASE.md) for the outstanding implementation and verification gates.
+See [commercial release acceptance checklist](RELEASE.md) for the outstanding implementation and verification gates. All live provider connections and customer-facing account features require additional security and integration testing.
