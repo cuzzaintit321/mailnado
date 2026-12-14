@@ -56,8 +56,10 @@ def guard():
     session.setdefault("csrf", secrets.token_hex(32))
     if request.endpoint in ("stripe_webhook", "static") or request.path == "/healthz" or request.path.startswith("/api/v1/"):
         return None
-    if request.endpoint not in ("login", "unsubscribe", "signup", "landing_page", "confirm_subscription", "subscription_confirmed") and not session.get("auth"):
+    if request.endpoint not in ("login", "unsubscribe", "unsubscribe_one_click", "signup", "landing_page", "confirm_subscription", "subscription_confirmed") and not session.get("auth"):
         return redirect("/login")
+    if request.endpoint == "unsubscribe_one_click":
+        return None  # RFC 8058 bearer token and exact body checked by handler
     if request.method == "POST" and not secrets.compare_digest(
         request.form.get("csrf", ""), session.get("csrf", "")
     ):

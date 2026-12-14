@@ -50,7 +50,8 @@ def register_live(app, db):
             msg["To"]=email
             msg["Subject"]=draft["subject"]
             link=base+"/unsubscribe/"+token
-            msg["List-Unsubscribe"]="<"+link+">"
+            msg["List-Unsubscribe"]="<"+base+"/unsubscribe-one-click/"+token+">"
+            msg["List-Unsubscribe-Post"]="List-Unsubscribe=One-Click"
             msg.set_content(draft["body"]+"\n\n"+address+"\nUnsubscribe: "+link)
             with db() as c:
                 c.execute("BEGIN IMMEDIATE")

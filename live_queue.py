@@ -125,7 +125,8 @@ def send_one(db,client,now=None):
                 with db() as c:
                     context=context_for(c,job["email"])
                 msg["Subject"]=render(job["subject"],context,header=True)
-                msg["List-Unsubscribe"]="<"+link+">"
+                msg["List-Unsubscribe"]="<"+os.environ["PUBLIC_BASE_URL"].rstrip("/")+"/unsubscribe-one-click/"+token+">"
+                msg["List-Unsubscribe-Post"]="List-Unsubscribe=One-Click"
                 msg.set_content(render(job["body"],context)+"\n\n"+os.environ["SENDER_POSTAL_ADDRESS"]+"\nUnsubscribe: "+link)
                 with db() as c:
                     c.execute("INSERT INTO unsubscribe_tokens(token,email) VALUES(?,?)",(token,job["email"]))

@@ -166,6 +166,10 @@ Live functionality is disabled by default. Configure credentials through the AWS
 
 Verify sender and recipient identities as required by SES. The live pilot requires a reachable unsubscribe endpoint and explicit confirmation for each eligible recipient. It permits ten attempts per UTC day and blocks duplicate campaign-recipient attempts. Provider acceptance does not establish inbox delivery; reconcile uncertain outcomes before retrying.
 
+### One-click unsubscribe
+
+The separately gated SES pilot and campaign worker include RFC 8058 `List-Unsubscribe` and `List-Unsubscribe-Post` headers. A token-authenticated HTTPS POST to `/unsubscribe-one-click/<token>` records suppression without requiring a logged-in administrator session; the normal browser unsubscribe page remains available separately. The one-click endpoint rejects other request bodies and does not opt recipients in or reveal their addresses. Providers must be tested in staging to verify header compatibility and public reachability.
+
 ### Deliverability and analytics
 
 Import trusted SES event JSON arrays at /provider-events. Events are matched against recorded provider message IDs and recipients. Permanent bounces and complaints create persistent suppressions. An optional SQS worker supports automatic ingestion from an IAM-restricted queue. AWS configuration and live integration testing are required.

@@ -49,6 +49,26 @@ def register_audience(app, db):
             token=secrets.token_urlsafe(32)
             c.execute("INSERT INTO unsubscribe_tokens VALUES(?,?)",(token,row["email"]))
         return page("Unsubscribe link","""<a href="/">Dashboard</a><p>Relative link for testing: <a href="/unsubscribe/{{token}}">/unsubscribe/{{token}}</a></p>""",token=token)
+    @app.post("/unsubscribe-one-click/<token>")
+    def unsubscribe_one_click(token):
+        # RFC 8058: mailbox providers send a POST with this exact form payload.
+        # This endpoint intentionally uses the unguessable unsubscribe token as
+        # authorization, not the administrator session CSRF mechanism.
+        import re
+        if not 30<=len(token)<=128 or not re.fullmatch(r"[A-Za-z0-9_-]+",token):
+            abort(404)
+        if request.content_type not in ("application/x-www-form-urlencoded",):
+            abort(415)
+        if request.get_data(cache=True,as_text=True)!="List-Unsubscribe=One-Click":
+            abort(400)
+        with db() as c:
+            c.execute("BEGIN IMMEDIATE")
+            row=c.execute("SELECT email FROM unsubscribe_tokens WHERE token=?",(token,)).fetchone()
+            if not row:abort(404)
+            c.execute("INSERT OR IGNORE INTO suppressions(email) VALUES(?)",(row["email"],))
+            c.execute("UPDATE contacts SET consent='unsubscribed' WHERE email=?",(row["email"],))
+        return "",200
+
     @app.route("/unsubscribe/<token>",methods=["GET","POST"])
     def unsubscribe(token):
         with db() as c:
