@@ -42,6 +42,10 @@ Authenticated operators can create and manage simple branded landing pages at `/
 
 Each saved campaign has an authenticated `/campaigns/<id>/preflight` page with advisory content checks for long/short subjects, repeated punctuation, link counts, HTTP links, message length, promotional language and unpreviewed merge tokens, plus an external sender/consent checklist. These heuristics are **not** a spam score, security scan, deliverability test or certification of compliance.
 
+## Automation journey simulator
+
+Authenticated admins can create sequential journeys at `/automations` with **wait** and **simulate campaign** steps, manually enroll contacts with recorded consent, activate/pause dry runs and advance due steps. Enrollment and simulated actions are persisted; suppressions and consent are checked before every step. Journey editing is blocked after enrollment. **No automation sends email or enrolls contacts automatically.** Live triggered workflows, conditional branching, a scheduled worker and full automation-builder UX are still missing.
+
 ## Platform capabilities
 
 | Area | Available functionality |
