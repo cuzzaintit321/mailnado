@@ -72,15 +72,15 @@ def main():
             if len(token)<30:
                 raise AssertionError("Missing activation token")
             # Pipe token through standard input, not argv, GitHub logs or shell.
-            script=("import sqlite3,sys\\n"
-                    "from owner_accounts import activate\\n"
-                    "def db():\\n"
-                    "    c=sqlite3.connect('/data/mailnado.db')\\n"
-                    "    c.row_factory=sqlite3.Row\\n"
-                    "    return c\\n"
+            script=("import sqlite3,sys\n"
+                    "from owner_accounts import activate\n"
+                    "def db():\n"
+                    "    c=sqlite3.connect('/data/mailnado.db')\n"
+                    "    c.row_factory=sqlite3.Row\n"
+                    "    return c\n"
                     "assert activate(db,sys.stdin.read().strip(),"
-                    "'ci-only-activated-owner-password-12345')\\n"
-                    "print('Owner activation passed')\\n")
+                    "'ci-only-activated-owner-password-12345')\n"
+                    "print('Owner activation passed')\n")
             result=subprocess.run(compose+["exec","-T","mailnado","python","-c",script],
                 input=token,text=True,capture_output=True,timeout=30)
             if result.returncode!=0 or "Owner activation passed" not in result.stdout:
