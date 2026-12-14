@@ -15,6 +15,16 @@ Production-mode application authorization now rejects environment bootstrap-pass
 
 Local CI includes a two-process negative test proving that an administrator session cookie from one differently keyed private instance does not authenticate to another and its contacts do not appear in the second SQLite database. This **does not** establish production network or multi-tenant isolation.
 
+### Recovering interrupted operator-reviewed workspace provisioning
+
+A reviewed application can be left in a `provisioning` state if the provisioning process is interrupted after claiming it. The offline tool now accepts:
+
+```bash
+python3 scripts/provision_reviewed.py --intake-db /path/to/intake.db --request-id REQUEST_ID --slug REVIEWED_SLUG --recover-stuck-claim
+```
+
+Only an already verified request still marked `provisioning` may be reset to `reviewed`, and only if the corresponding workspace directory is absent. Any existing directory or symlink causes a hard refusal; operators must reconcile the target and database before reissuing provisioning. This does not automate tenant deployment, validate payment status, or make public registration production-ready.
+
 ### Operator-initiated encrypted off-host backup drill
 
 The repository includes `scripts/s3_backup_drill.py` to create a consistent SQLite snapshot, require an S3 bucket with versioning enabled, upload with explicit AWS KMS encryption, inspect uploaded metadata, and download the exact object version to an isolated temporary directory for SHA-256 and SQLite integrity checks. It requires `--confirm-upload`. Example usage on an authorized operator host:
