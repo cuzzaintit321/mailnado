@@ -53,7 +53,7 @@ class StagingProbeTests(unittest.TestCase):
             "arn:aws:sns:us-east-1:123456789012:mailnado")[0])
     def test_sqs_infrastructure_reads_provider_when_configured(self):
         import json
-        from tests.test_sqs_preflight import attributes, QUEUE, TOPIC, DLQ_ARN
+        from test_sqs_preflight import attributes, QUEUE, TOPIC, DLQ_ARN
         from unittest.mock import Mock
         attrs=attributes()
         client=Mock()
