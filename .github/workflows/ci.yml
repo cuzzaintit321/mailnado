@@ -101,6 +101,34 @@ jobs:
               assert exc.code==400,exc.code
           print("Production Flask trusted-host and cookie runtime checks passed")
           PY
+      - name: Prove bootstrap credentials fail and activated owner succeeds in production
+        run: |
+          docker exec -i mailnado-production-ci python - <<'PY'
+          from app import app,db
+          from owner_accounts import begin_invitation,activate
+          from werkzeug.security import generate_password_hash
+          import os
+          # Set an authentic hash so this test exercises the bootstrap prohibition.
+          os.environ["ADMIN_PASSWORD_HASH"]=generate_password_hash("ci-bootstrap-password-123456")
+          client=app.test_client()
+          def csrf_for(c):
+              with c.session_transaction() as sess:
+                  return sess["csrf"]
+          url="https://mail.example.com"
+          assert client.get("/login",base_url=url).status_code==200
+          r=client.post("/login",base_url=url,
+              data={"csrf":csrf_for(client),"password":"ci-bootstrap-password-123456"})
+          assert r.status_code==200,r.status_code
+          assert client.get("/",base_url=url).status_code==302
+          token=begin_invitation(db,"ci-owner@example.com")
+          activate(db,token,"ci-activated-owner-password-123456")
+          r=client.post("/login",base_url=url,
+              data={"csrf":csrf_for(client),"email":"ci-owner@example.com",
+                    "password":"ci-activated-owner-password-123456"})
+          assert r.status_code==302,r.status_code
+          assert client.get("/",base_url=url).status_code==200
+          print("Production bootstrap denial and activated owner access passed")
+          PY
       - name: Print production-mode startup diagnostics
         if: always()
         run: docker logs --tail 70 mailnado-production-ci || true
