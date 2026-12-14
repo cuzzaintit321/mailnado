@@ -46,6 +46,11 @@ jobs:
                   time.sleep(1)
           print("Private Docker health smoke test passed")
           PY
+      - name: Capture container startup logs
+        if: always()
+        run: |
+          docker ps -a --filter name=mailnado-ci
+          docker logs --tail 100 mailnado-ci || true
       - name: Remove test container
         if: always()
         run: docker rm -f mailnado-ci || true
