@@ -113,7 +113,28 @@ def check_queue(client, queue_url, topic_arn):
     if not 3<=receives<=10 or not isinstance(dead,str) or not dead.startswith(":".join(parts[:5])+":") or dead==arn:
         raise ValueError("Invalid SQS dead-letter queue target or max receive count")
     _publisher_policy(attrs.get("Policy"),arn,topic_arn)
+
+    # A RedrivePolicy can refer to a DLQ that no longer exists, has no
+    # encryption or deletes undelivered messages too soon. Inspect the actual
+    # target before polling; never silently assume the ARN is usable.
+    dead_name=dead.split(":")[-1]
+    dead_url=client.get_queue_url(
+        QueueName=dead_name,QueueOwnerAWSAccountId=parts[4])["QueueUrl"]
+    validate_queue_url(dead_url,topic_arn)
+    dead_attrs=client.get_queue_attributes(QueueUrl=dead_url,
+        AttributeNames=["QueueArn","KmsMasterKeyId","MessageRetentionPeriod"])["Attributes"]
+    if dead_attrs.get("QueueArn")!=dead:
+        raise ValueError("Dead-letter queue ARN mismatch")
+    if not dead_attrs.get("KmsMasterKeyId"):
+        raise ValueError("Dead-letter queue must also use SSE-KMS")
+    try:
+        retention=int(dead_attrs.get("MessageRetentionPeriod",""))
+    except (ValueError,TypeError) as exc:
+        raise ValueError("Dead-letter retention period missing") from exc
+    if not 345600<=retention<=1209600:
+        raise ValueError("Dead-letter retention must be 4–14 days")
     return {"kms_encrypted":True,"dead_letter_queue_configured":True,
+            "dead_letter_queue_verified":True,
             "publisher_restricted_to_topic":True}
 
 
