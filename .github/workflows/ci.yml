@@ -199,6 +199,10 @@ jobs:
         run: docker build --tag mailnado-ci:${{ github.sha }} .
       - name: Check encrypted backup operator CLI is packaged
         run: docker run --rm --entrypoint python mailnado-ci:${{ github.sha }} scripts/s3_backup_drill.py --help
+      - name: Verify signed SNS event consumer is packaged
+        run: |
+          docker run --rm --entrypoint python mailnado-ci:${{ github.sha }} \
+            -c "from sns_verification import verify; from event_worker import process; print('SNS verifier packaged')"
       - name: Start private loopback-only instance
         run: |
           docker run -d --name mailnado-ci --publish 127.0.0.1:18095:8000 \
