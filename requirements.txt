@@ -3,4 +3,4 @@ Gunicorn>=23,<24
 
 boto3>=1.35,<2
 stripe>=11,<15
-cryptography>=44,<50
+cryptography>=50,<51
