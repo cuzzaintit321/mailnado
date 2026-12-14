@@ -11,7 +11,9 @@ import os
 from pathlib import Path
 import re
 import sqlite3
+import sys
 
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from deployment_security import valid_public_base_url
 from owner_accounts import TOKEN, EMAIL
 
