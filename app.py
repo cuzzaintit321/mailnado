@@ -2,6 +2,7 @@ import os, sqlite3, csv, io, secrets, re
 from flask import Flask, request, redirect, render_template_string, session, abort
 from werkzeug.security import check_password_hash
 from datetime import timedelta
+import time
 
 app = Flask(__name__)
 app.secret_key = os.environ["SECRET_KEY"]
@@ -59,10 +60,26 @@ def headers(response):
     response.headers["Cache-Control"] = "no-store"
     return response
 
+with db() as c:
+    c.execute("CREATE TABLE IF NOT EXISTS login_limits (bucket TEXT PRIMARY KEY, failures INTEGER NOT NULL, expires INTEGER NOT NULL)")
+
 @app.route("/login", methods=["GET", "POST"])
 def login():
     if request.method == "POST":
-        if check_password_hash(os.environ["ADMIN_PASSWORD_HASH"], request.form.get("password", "")):
+        now=int(time.time())
+        bucket="workspace"
+        with db() as c:
+            c.execute("BEGIN IMMEDIATE")
+            c.execute("DELETE FROM login_limits WHERE expires<=?",(now,))
+            row=c.execute("SELECT failures FROM login_limits WHERE bucket=?",(bucket,)).fetchone()
+            if row and row["failures"]>=10:
+                abort(429,"Too many sign-in attempts. Try again in 15 minutes.")
+            valid=check_password_hash(os.environ["ADMIN_PASSWORD_HASH"], request.form.get("password", ""))
+            if valid:
+                c.execute("DELETE FROM login_limits WHERE bucket=?",(bucket,))
+            else:
+                c.execute("INSERT INTO login_limits VALUES(?,1,?) ON CONFLICT(bucket) DO UPDATE SET failures=failures+1",(bucket,now+900))
+        if valid:
             session.clear()
             session.update(auth=True, csrf=secrets.token_hex(32))
             session.permanent = True
