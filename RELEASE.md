@@ -35,6 +35,10 @@ python3 scripts/s3_backup_drill.py --db /path/to/mailnado.db --bucket YOUR_VERSI
 
 This code has a mocked-S3 automated test suite; it has **not** run against an actual user's bucket and is not proof of configured backup schedules, AWS IAM least privilege, disaster-recovery time objectives, retention, or a full production restoration. The real off-host backup acceptance gate remains unchecked until those independent results exist.
 
+### Production subscription freshness guard
+
+Paid campaign sending now fails closed in production if the most recent recorded signed Stripe event or operator/worker-verified subscription reconciliation is older than six hours by default. The bound `MAILNADO_SUBSCRIPTION_MAX_AGE_SECONDS` accepts 900–86400 seconds; missing, malformed, too old, and substantially future-dated timestamps deny paid claims. This prevents a permanently stale `active` record from authorizing indefinite delivery through a Stripe outage. Ensure the separately gated reconciliation worker is monitored with a cadence shorter than the freshness threshold; sustained provider outages intentionally pause sends. Private operator-managed installations keep their existing opt-out behavior. This guard is covered in local tests but still requires real Stripe outage and recovery acceptance.
+
 ### Opt-in subscription reconciliation
 
 A dedicated `billing-reconcile-worker` profile now reads the existing workspace's Stripe subscription and reconciles it through the strict customer ID, subscription ID and workspace metadata checks already used by the authenticated manual action. It never creates customers, subscriptions, payments or prices, and it is disabled unless the operator explicitly configures `MAILNADO_BILLING_WORKER_ENABLED=1`, sets a Stripe secret and selects the profile. Its polling interval is bounded to 15 minutes–24 hours. External failures do not authorize new entitlement state.
