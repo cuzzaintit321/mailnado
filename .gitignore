@@ -7,3 +7,6 @@ __pycache__/
 workspaces/
 
 .env.private
+
+# Locally generated isolated customer instances (contain secrets)
+private-workspaces/

@@ -263,6 +263,12 @@ A persistent workspace-wide limit blocks password attempts after ten failures wi
 
 `MAILNADO_DEPLOYMENT_MODE=production` now makes application startup reject unsafe cookie settings, short secrets, missing hashed administrator password, missing exact allowed hosts (`MAILNADO_TRUSTED_HOSTS`) and absent/mismatched HTTPS `PUBLIC_BASE_URL`. Production responses also include HSTS and Flask checks exact hostnames. Set trusted hosts to a comma-separated list of your deployment's real DNS names; **no wildcards**. This is a **basic config safety guard**, not reverse-proxy hardening, real TLS termination, tenant authorization or security certification. The private Compose file remains in `private` mode.
 
+## Operator-managed workspace isolation
+
+`python scripts/provision_workspace.py customer-one --port 18097` generates a **new private Docker Compose project**, unique SQLite-backed volume, unique administrator password hash, separate random session key, and loopback-only port for each customer installation. The script **does not start a container**, allocate billing or register a customer. Each workspace has its own database and Docker volume rather than sharing tenant rows in a common database. It refuses duplicate workspace names and duplicate generated ports, writes secrets with restricted permissions, and forces public forms/live sends/AI off. The generated workspace files remain local under ignored `private-workspaces/`; do not commit them.
+
+This is **operator-managed instance separation**, not web self-service, shared-control-plane identity, customer recovery or independent cross-instance security verification.
+
 ## Release preflight
 
 Run `python release_gate.py` (or `python release_gate.py --json`) to see blocking deployment configuration checks and external acceptance requirements. This offline tool is **intentionally incapable of certifying a production launch**: SES/SQS, public unsubscribe, tenant isolation, billing entitlement and security acceptance require separate end-to-end evidence. The isolated private Compose file explicitly forces live bulk sending, public forms, AI API requests and simulation workers off even if a stale environment file contains enabled flags.
