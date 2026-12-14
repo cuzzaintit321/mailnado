@@ -20,14 +20,23 @@ def attributes():
 class QueuePreflightTests(unittest.TestCase):
     def client(self, values):
         mock=Mock()
-        mock.get_queue_attributes.return_value={"Attributes":values}
+        mock.get_queue_url.return_value={"QueueUrl":
+            "https://sqs.us-east-1.amazonaws.com/123456789012/mailnado-dlq"}
+        def get_attributes(**kwargs):
+            if kwargs["QueueUrl"]==QUEUE:
+                return {"Attributes":values}
+            return {"Attributes":{"QueueArn":DLQ_ARN,
+                "KmsMasterKeyId":"alias/mailnado-dlq",
+                "MessageRetentionPeriod":"1209600"}}
+        mock.get_queue_attributes.side_effect=get_attributes
         return mock
     def test_safe_queue_publisher_and_dead_letter_ready(self):
         self.assertTrue(validate_queue_url(QUEUE,TOPIC))
         mock=self.client(attributes())
         result=check_queue(mock,QUEUE,TOPIC)
         self.assertTrue(all(result.values()))
-        mock.get_queue_attributes.assert_called_once()
+        self.assertEqual(mock.get_queue_attributes.call_count,2)
+        mock.get_queue_url.assert_called_once_with(QueueName="mailnado-dlq",QueueOwnerAWSAccountId="123456789012")
     def test_wrong_queue_url_rejected_without_api_call(self):
         for value in ("http://sqs.us-east-1.amazonaws.com/123456789012/mailnado-queue",
                       "https://sqs.us-west-2.amazonaws.com/123456789012/mailnado-queue",
@@ -89,6 +98,23 @@ class QueuePreflightTests(unittest.TestCase):
             "Action":"sqs:GetQueueAttributes","Resource":QUEUE_ARN})
         attrs["Policy"]=json.dumps(policy)
         self.assertTrue(check_queue(self.client(attrs),QUEUE,TOPIC)["publisher_restricted_to_topic"])
+
+    def test_deleted_or_unprotected_dlq_rejects_consumer_startup(self):
+        for bad in (
+            {"QueueArn":"arn:aws:sqs:us-east-1:123456789012:missing",
+             "KmsMasterKeyId":"alias/mailnado-dlq","MessageRetentionPeriod":"1209600"},
+            {"QueueArn":DLQ_ARN,"MessageRetentionPeriod":"1209600"},
+            {"QueueArn":DLQ_ARN,"KmsMasterKeyId":"alias/mailnado-dlq",
+             "MessageRetentionPeriod":"60"},
+        ):
+            with self.subTest(bad=bad):
+                client=self.client(attributes())
+                original=client.get_queue_attributes.side_effect
+                client.get_queue_attributes.side_effect=lambda **kwargs: (
+                    {"Attributes":attributes()} if kwargs["QueueUrl"]==QUEUE
+                    else {"Attributes":bad})
+                with self.assertRaises(ValueError):
+                    check_queue(client,QUEUE,TOPIC)
 
     def test_invalid_redrive_and_cross_account_queue_denied(self):
         for count in (0,1,2,11):
