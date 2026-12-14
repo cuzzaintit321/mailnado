@@ -28,6 +28,18 @@ python3 scripts/provision_queue.py \
 
 The command does **not** run Docker, send invitations, enable email, create billing subscriptions, or expose a public service. On a dedicated, access-controlled operator host, `--watch --interval-seconds 60 --confirm` optionally polls newly approved applications and generates up to 25 isolated configs per pass; `--max-cycles 3` limits supervised staging runs. The provisioning layer now takes an exclusive filesystem lock during port allocation and directory creation, rejecting concurrent collisions and unsafe workspace roots. Each successfully generated request becomes `provisioned`, and an interrupted claim must follow the guarded recovery workflow below. No generated secrets are printed. The production release still requires an audited control-plane worker, automated deployment, HTTPS routing, owner activation and billing lifecycle before the public self-service checkbox can be completed.
 
+### Approved-customer deployment and live-container activation acceptance
+
+The operator can now run `scripts/deploy_reviewed.py` after verified application approval and private workspace configuration. It checks the recorded workspace identity, launches **only** the approved loopback Compose application, confirms its private HTTP health endpoint, and writes a one-time invitation token using the running container's actual named-volume SQLite database. It requires `--confirm`, writes to an existing private token directory, and never prints the token.
+
+```bash
+python3 scripts/deploy_reviewed.py --intake-db /secure/mailnado-intake.db \
+  --request-id REQUEST_ID --workspace-root /secure/private-workspaces \
+  --token-file /secure/operator-only/owner-REQUEST_ID.token --confirm
+```
+
+GitHub Actions runs a dedicated `onboarding-docker-smoke` integration test that creates an approved disposable workspace, boots real Docker Compose, issues an owner invitation into that workspace's named database volume, activates its owner and checks successful login. This proves the local container-volume workflow only—not TLS, public account creation, invitation email delivery, Stripe or actual AWS services. Real public customer onboarding remains blocked by those missing production dependencies.
+
 ### Guarded verified owner handoff
 
 After an approved workspace configuration has been provisioned **and** its isolated database has been created on the operator-controlled host, `scripts/owner_handoff.py` can issue a one-time activation invitation tied to the verified email in the intake record. It verifies the original workspace slug and port, refuses a foreign database or symlink, and writes the token only to a new mode-0600 file in a private directory. It never prints or emails the token and cannot reactivate an already active owner.
