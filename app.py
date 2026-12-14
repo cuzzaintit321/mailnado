@@ -45,6 +45,8 @@ with db() as connection:
 @app.before_request
 def guard():
     session.setdefault("csrf", secrets.token_hex(32))
+    if request.endpoint == "stripe_webhook":
+        return None
     if request.endpoint not in ("login", "unsubscribe", "signup") and not session.get("auth"):
         return redirect("/login")
     if request.method == "POST" and not secrets.compare_digest(
@@ -239,6 +241,8 @@ from portability import register_portability
 register_portability(app, db)
 from segments import register_segments
 register_segments(app, db)
+from billing import register_billing
+register_billing(app, db)
 
 STYLE = """
 <style>

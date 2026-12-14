@@ -103,7 +103,7 @@ The utility uses SQLite's online backup API, refuses to overwrite an existing fi
 
 ## Technology and testing
 
-Python · Flask · SQLite · Gunicorn · Docker Compose · Amazon SES (boto3)
+Python · Flask · SQLite · Gunicorn · Docker Compose · Amazon SES (boto3) · Stripe
 
 ```bash
 pip install -r requirements.txt
@@ -111,6 +111,12 @@ python -m unittest discover -s tests -v
 ```
 
 GitHub Actions runs automated checks. See the Actions tab for current results.
+
+## Stripe billing (optional)
+
+MailNado can use the same Reboot Syndicate Stripe account as BeepNado with entirely separate MailNado products and recurring price IDs. This does NOT create customer accounts, enable bulk sending, or change BeepNado billing.
+
+Configure secret STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, STRIPE_SUCCESS_URL (HTTPS), STRIPE_CANCEL_URL (HTTPS), and MAILNADO_PRICE_STARTER, MAILNADO_PRICE_PRO, MAILNADO_PRICE_BUSINESS for each isolated deployment. Never reuse BeepNado price IDs. Create a dedicated MailNado webhook at POST /stripe/webhook subscribing to checkout.session.completed, customer.subscription.created/updated/deleted, invoice.paid, and invoice.payment_failed. Use TLS and verify events in a staging environment first. Webhook events are signature checked and deduplicated. Stripe Checkout and Customer Portal links are available at /billing to logged-in administrators. Billing is not an entitlement gate. Public self-service registration remains incomplete.
 
 ## Production roadmap
 
