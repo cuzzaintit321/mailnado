@@ -62,3 +62,7 @@ Administrators can import trusted SES event JSON arrays at /provider-events. Eve
 ## License
 
 Copyright © 2026 Jason Edwards. All rights reserved. MailNado is proprietary software; see [LICENSE](LICENSE). Third-party dependencies retain their respective licenses.
+
+### Restore precautions
+
+Stop the application and simulation worker before restoring a database. Preserve the current database separately, verify the backup integrity, and restore into a test workspace before replacing production data. Keep database backups encrypted and access restricted.
