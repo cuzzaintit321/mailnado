@@ -41,6 +41,33 @@ class OwnerActivationTests(unittest.TestCase):
             self.assertEqual(fresh.post("/login",data={"csrf":csrf,"email":self.email,
                 "password":"customer-password-123"}).status_code,302)
             self.assertEqual(fresh.get("/owner-security").status_code,200)
+    def test_production_disables_bootstrap_auth_and_existing_bootstrap_sessions(self):
+        legacy=app.test_client()
+        legacy.get("/login")
+        with legacy.session_transaction() as sess:
+            csrf=sess["csrf"]
+        self.assertEqual(legacy.post("/login",data={"csrf":csrf,
+            "password":"test-password"}).status_code,302)
+        with patch.dict(os.environ,{"MAILNADO_DEPLOYMENT_MODE":"production"}):
+            # An already authenticated bootstrap cookie must not grant access.
+            self.assertEqual(legacy.get("/").status_code,403)
+            fresh=app.test_client()
+            fresh.get("/login")
+            with fresh.session_transaction() as sess:
+                csrf=sess["csrf"]
+            # The old environment administrator password cannot authenticate.
+            self.assertEqual(fresh.post("/login",data={"csrf":csrf,
+                "password":"test-password"}).status_code,200)
+            self.assertEqual(fresh.get("/").status_code,302)
+            # An activated owner account may still use its own credentials.
+            token=begin_invitation(db,self.email)
+            activate(db,token,"customer-password-123")
+            with fresh.session_transaction() as sess:
+                csrf=sess["csrf"]
+            self.assertEqual(fresh.post("/login",data={"csrf":csrf,
+                "email":self.email,"password":"customer-password-123"}).status_code,302)
+            self.assertEqual(fresh.get("/").status_code,200)
+
     def test_password_rotation_revokes_sessions(self):
         token=begin_invitation(db,self.email)
         activate(db,token,"customer-password-123")
