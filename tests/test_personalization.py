@@ -20,7 +20,7 @@ class MergeTests(unittest.TestCase):
         self.assertEqual(render("{{field.missing|Unknown}}",context),"Unknown")
         self.assertEqual(render("{{field.missing}}",context),"")
         self.assertEqual(render("{{other}}",context),"{{other}}")
-        self.assertEqual(render("{{name}}",{"name":"A\\nB"},header=True),"A B")
+        self.assertEqual(render("{{name}}",{"name":"A\nB"},header=True),"A B")
         with self.assertRaises(ValueError):render("Subject\\r\\nBcc: bad",context,header=True)
     def test_preview_requires_login_and_does_not_send(self):
         path=f"/campaigns/{self.campaign}/personalize?contact={self.cid}"
