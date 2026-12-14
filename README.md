@@ -46,3 +46,7 @@ Create audience groups, assign contacts, preview eligible recipient counts and g
 ## Delivery simulation
 
 Campaign previews can queue persistent dry-run jobs for eligible recipients. The delivery dashboard processes up to 500 jobs per request, rechecking consent and suppression before recording simulated or suppressed outcomes. This is not a live sender, automatic scheduler, or delivery analytics provider.
+
+## SES infrastructure test
+
+Optional single-recipient test delivery: set SES_TEST_ENABLED=1, SES_FROM, SES_TEST_RECIPIENT and AWS_REGION in the private environment and provide AWS credentials through the standard SDK credential chain. Verify sender and recipient as required by SES. Never commit credentials. Open /delivery/test as administrator and explicitly request a test. Bulk campaign delivery remains disabled. SES acceptance does not prove inbox delivery.
