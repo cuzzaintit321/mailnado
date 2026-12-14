@@ -66,3 +66,7 @@ A manually confirmed single-recipient campaign pilot is available at /live. Requ
 ## Security checks
 
 Administrator sessions expire after eight hours. Referrer headers are suppressed to protect unsubscribe tokens. Automated tests cover disabled live delivery, authentication, CSRF and ineligible recipients. Production launch still requires tenant isolation, billing, bounce handling and a security review.
+
+## Isolated self-hosted workspaces
+
+For separate customer installations, install the Python requirements and run `python provision_workspace.py acme 8096`. Enter a unique administrator password and run the printed Compose command from the repository root. Each workspace uses its own Compose project, database volume, secret, password and loopback port. Choose a different port per workspace. Live sending is disabled. This is operator-managed instance isolation, not shared SaaS registration or billing. Do not reuse project names or expose workspaces directly to the internet.
