@@ -34,6 +34,10 @@ An authenticated `/experiments` screen supports saving a subject B for a campaig
 
 Campaign drafts support `{{name}}`, `{{email}}`, and `{{field.company}}`-style merge fields with optional fallbacks such as `{{name|Friend}}`. Each campaign has an authenticated [personalization preview](/campaigns/1/personalize) against an eligible saved contact. The guarded SES queue renders assigned subject and body per contact before sending; missing fields default to blank and control characters are stripped from subjects. No HTML injection or programmatic expressions are supported. Live integration remains unverified.
 
+## Hosted signup landing pages (disabled by default)
+
+Authenticated operators can create and manage simple branded landing pages at `/landing-pages`. Drafts are unpublished. Publishing requires `PUBLIC_FORMS_ENABLED=1`, `FORM_CONFIRMATION_ENABLED=1`, an HTTPS `PUBLIC_BASE_URL`, a verified SES sender (`SES_FROM`) and `AWS_REGION`. Public `/landing/<slug>` signup forms use CSRF, a honeypot, database rate limits, hashed 24-hour confirmation tokens and explicit email-owner confirmation before a contact becomes opted in. Confirmation emails are sent via SES only with explicit configuration, and no marketing email is automatically sent. Suppressed or previously unsubscribed addresses cannot be reactivated by a public form. Keep forms disabled until deployment, abuse protections, privacy and deliverability are tested. This is a basic landing page template, not a drag-and-drop builder.
+
 ## Platform capabilities
 
 | Area | Available functionality |

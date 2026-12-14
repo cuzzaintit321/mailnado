@@ -15,8 +15,8 @@ This is a feature audit, not a claim of competitive equivalence.
 | Delivery/bounce/complaint reporting | Partial SES event reconciliation | Production SNS/SQS integration |
 | Open/click/conversion reporting | Missing | Privacy-aware tracking and measurement |
 | A/B subject-line experiments | Partial; reproducible split for queued recipients | Live integration, conversions, significance, winner logic |
-| Signup forms | Missing | Secure double opt-in, abuse controls |
-| Landing pages | Missing | Hosted page builder, analytics, submissions |
+| Signup forms | Partial; inactive-by-default forms with double opt-in | SES staging, bot resistance, external rate limiting and abuse review |
+| Landing pages | Partial; hosted branded template and form | Drag-and-drop editor, conversion analytics, production hosting |
 | Multi-step automation and autoresponders | Missing | Trigger/action workflow engine |
 | Personalized content | Partial; name, email and saved custom-field merge tokens with fallbacks | Live verification, conditional blocks |
 | Email verification | Missing | External verification service / results |
