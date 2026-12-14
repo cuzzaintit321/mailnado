@@ -1,6 +1,6 @@
 """Opt-in, bounded SES campaign pilot. No automatic live sending."""
 import os, secrets
-from urllib.parse import urlsplit
+from deployment_security import valid_public_base_url
 from email.message import EmailMessage
 from flask import request, abort, session, render_template_string, redirect
 
@@ -15,7 +15,9 @@ def register_live(app, db):
         base=os.getenv("PUBLIC_BASE_URL","").rstrip("/")
         sender=os.getenv("SES_FROM","")
         address=os.getenv("SENDER_POSTAL_ADDRESS","")
-        enabled=os.getenv("LIVE_PILOT_ENABLED")=="1" and bool(sender and address and os.getenv("AWS_REGION")) and urlsplit(base).scheme=="https" and bool(urlsplit(base).netloc)
+        enabled=(os.getenv("LIVE_PILOT_ENABLED")=="1"
+                 and bool(sender and address and os.getenv("AWS_REGION"))
+                 and valid_public_base_url(base))
         return enabled,base,sender,address
     @app.get("/live")
     def live_dashboard():
