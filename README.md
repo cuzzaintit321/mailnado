@@ -289,6 +289,10 @@ Recorded subscription events now retain their Stripe creation timestamp. When mu
 
 The automated suite launches two independent Flask processes with different database paths and session secrets and verifies that a signed session cookie and saved contact from the first instance do not grant access or data in the second. This verifies a narrow local boundary, not deployed-network isolation, public customer identity, SSO or an independent penetration test.
 
+## Local administrator account recovery
+
+An authorized host operator can run `python scripts/rotate_admin.py .env` (or pass the existing workspace's `.env.private` path) to rotate the administrator password hash **and** the Flask session-signing key atomically. The CLI prompts for the new password without putting it on the command line, requires restricted file permissions, and leaves other environment settings unchanged. Restart **only that workspace's application** afterward; old sessions become invalid. This is an operator recovery procedure, **not** public email-based customer account recovery.
+
 ## Release preflight
 
 Run `python release_gate.py` (or `python release_gate.py --json`) to see blocking deployment configuration checks and external acceptance requirements. This offline tool is **intentionally incapable of certifying a production launch**: SES/SQS, public unsubscribe, tenant isolation, billing entitlement and security acceptance require separate end-to-end evidence. The isolated private Compose file explicitly forces live bulk sending, public forms, AI API requests and simulation workers off even if a stale environment file contains enabled flags.
