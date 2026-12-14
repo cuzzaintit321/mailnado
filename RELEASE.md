@@ -28,6 +28,21 @@ python3 scripts/provision_queue.py \
 
 The command does **not** run Docker, send invitations, enable email, create billing subscriptions, or expose a public service. On a dedicated, access-controlled operator host, `--watch --interval-seconds 60 --confirm` optionally polls newly approved applications and generates up to 25 isolated configs per pass; `--max-cycles 3` limits supervised staging runs. The provisioning layer now takes an exclusive filesystem lock during port allocation and directory creation, rejecting concurrent collisions and unsafe workspace roots. Each successfully generated request becomes `provisioned`, and an interrupted claim must follow the guarded recovery workflow below. No generated secrets are printed. The production release still requires an audited control-plane worker, automated deployment, HTTPS routing, owner activation and billing lifecycle before the public self-service checkbox can be completed.
 
+### Guarded verified owner handoff
+
+After an approved workspace configuration has been provisioned **and** its isolated database has been created on the operator-controlled host, `scripts/owner_handoff.py` can issue a one-time activation invitation tied to the verified email in the intake record. It verifies the original workspace slug and port, refuses a foreign database or symlink, and writes the token only to a new mode-0600 file in a private directory. It never prints or emails the token and cannot reactivate an already active owner.
+
+Example on an authorized operator host:
+
+```bash
+python3 scripts/owner_handoff.py --intake-db /secure/intake.db \
+  --request-id 123 --workspace-root /secure/private-workspaces \
+  --workspace-db /secure/private-workspaces/customer-123/workspace-data/mailnado.db \
+  --token-file /secure/operator-only/activation-123.txt --confirm
+```
+
+**A real deployment must provide the actual workspace database path** (the generated private Compose configuration currently uses a named volume, not the example filesystem path), independently verify HTTPS routing, enable owner activation deliberately, and deliver the invitation securely. Do not expose tokens in logs, shell transcripts, or public issues. This is operator-managed handoff, **not** complete self-service provisioning.
+
 ### Recovering interrupted operator-reviewed workspace provisioning
 
 A reviewed application can be left in a `provisioning` state if the provisioning process is interrupted after claiming it. The offline tool now accepts:
