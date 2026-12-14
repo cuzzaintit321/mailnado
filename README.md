@@ -131,3 +131,7 @@ MailNado is proprietary software. See [LICENSE](LICENSE). Third-party dependenci
 ---
 
 Developed by [Jason Edwards](https://jasonpauledwards.com/).
+
+### Automatic provider event worker
+
+An optional SQS consumer (`python event_worker.py`) processes SES delivery, permanent bounce and complaint events using the existing reconciliation rules. Configure AWS_REGION and SES_EVENT_QUEUE_URL and run with the same database as the application. Use a dedicated queue with a policy restricting publishers to your trusted SES/SNS infrastructure, least-privilege consumer credentials, encryption and a dead-letter queue. Configure SES event publishing separately. Events are acknowledged only after matching and committing; unmatched or unsupported events are retained for redrive. AWS integration has not been live-tested.
