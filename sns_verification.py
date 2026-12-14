@@ -11,7 +11,7 @@ from datetime import datetime, timezone
 from functools import lru_cache
 import re
 from urllib.parse import urlsplit
-from urllib.request import urlopen
+from urllib.request import HTTPRedirectHandler, build_opener
 
 from cryptography import x509
 from cryptography.hazmat.primitives import hashes
@@ -52,9 +52,16 @@ def _certificate_url(value, region, partition):
     except (TypeError, ValueError, KeyError):
         return False
 
+class _NoRedirects(HTTPRedirectHandler):
+    def redirect_request(self, request, fp, code, msg, headers, newurl):
+        raise ValueError("SNS signing certificate redirects are forbidden")
+
 @lru_cache(maxsize=16)
 def _load_certificate(url):
-    with urlopen(url, timeout=5) as response:
+    # Strict TLS hostname verification plus disabled redirects prevents a
+    # seemingly trusted SNS URL from fetching a certificate elsewhere.
+    opener=build_opener(_NoRedirects())
+    with opener.open(url, timeout=5) as response:
         pem = response.read(16000)
         if len(pem) >= 16000:
             raise ValueError("SNS certificate too large")
