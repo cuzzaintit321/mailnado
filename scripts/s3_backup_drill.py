@@ -17,7 +17,7 @@ from datetime import datetime, timezone
 
 from backup import backup
 
-BUCKET = re.compile(r"^(?!.*\\.\\.)(?!.*\\.-)(?!.*-\\.)(?![0-9]+\\.[0-9]+\\.[0-9]+\\.[0-9]+$)[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$")
+BUCKET = re.compile(r"^(?!.*\.\.)(?!.*\.-)(?!.*-\.)(?![0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$)[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$")
 PREFIX = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9/_-]{0,127}$")
 
 def validate_target(bucket, prefix, kms_key, source):
@@ -62,7 +62,7 @@ def put_verified(source, bucket, prefix, kms_key, client=None, stamp=None):
         client = boto3.client("s3")
     enforce_bucket_versioning(client, bucket)
     stamp = stamp or datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    if not re.fullmatch(r"\\d{8}T\\d{6}Z", stamp):
+    if not re.fullmatch(r"\d{8}T\d{6}Z", stamp):
         raise ValueError("Invalid timestamp")
     with tempfile.TemporaryDirectory(prefix="mailnado-cloud-backup-") as tmp:
         snapshot = Path(tmp) / "snapshot.sqlite3"
