@@ -36,7 +36,7 @@ def _canonical(notification):
         if key == "Subject" and key not in notification:
             continue
         chunks.extend((key, notification[key]))
-    return "\\n".join(chunks) + "\\n"
+    return "\n".join(chunks) + "\n"
 
 def _certificate_url(value, region, partition):
     try:
