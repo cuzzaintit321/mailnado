@@ -73,7 +73,7 @@ Verify sender and recipient identities as required by SES. The live pilot requir
 
 ### Deliverability and analytics
 
-Import trusted SES event JSON arrays at /provider-events. Events are matched against recorded provider message IDs and recipients. Permanent bounces and complaints create persistent suppressions. Automatic authenticated event ingestion is not yet implemented.
+Import trusted SES event JSON arrays at /provider-events. Events are matched against recorded provider message IDs and recipients. Permanent bounces and complaints create persistent suppressions. An optional SQS worker supports automatic ingestion from an IAM-restricted queue. AWS configuration and live integration testing are required.
 
 Visit /analytics for subscriber eligibility, suppression totals and campaign delivery outcomes. Download aggregate CSV reports at /analytics.csv. Simulations are excluded from live metrics.
 
@@ -134,4 +134,4 @@ Developed by [Jason Edwards](https://jasonpauledwards.com/).
 
 ### Automatic provider event worker
 
-An optional SQS consumer (`python event_worker.py`) processes SES delivery, permanent bounce and complaint events using the existing reconciliation rules. Configure AWS_REGION and SES_EVENT_QUEUE_URL and run with the same database as the application. Use a dedicated queue with a policy restricting publishers to your trusted SES/SNS infrastructure, least-privilege consumer credentials, encryption and a dead-letter queue. Configure SES event publishing separately. Events are acknowledged only after matching and committing; unmatched or unsupported events are retained for redrive. AWS integration has not been live-tested.
+An optional SQS consumer (`docker compose --profile events up -d --build`) processes SES delivery, permanent bounce and complaint events using the existing reconciliation rules. Configure AWS_REGION and SES_EVENT_QUEUE_URL and run with the same database as the application. Use a dedicated queue with a policy restricting publishers to your trusted SES/SNS infrastructure, least-privilege consumer credentials, encryption and a dead-letter queue. Configure SES event publishing separately. Events are acknowledged only after matching and committing; unmatched or unsupported events are retained for redrive. AWS integration has not been live-tested.
