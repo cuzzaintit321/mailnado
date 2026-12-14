@@ -8,7 +8,7 @@ import re
 import secrets
 import time
 from functools import wraps
-from flask import abort, g, jsonify, redirect, render_template_string, request
+from flask import abort, g, jsonify, redirect, render_template_string, request, make_response
 from werkzeug.exceptions import HTTPException
 
 SCOPES=("contacts:read","contacts:suppress","campaigns:read")
@@ -114,10 +114,10 @@ def register_api(app,db):
         with db() as c:
             c.execute("INSERT INTO api_keys(name,token_hash,scopes) VALUES(?,?,?)",
                       (name,digest(token),",".join(sorted(scopes))))
-        response=render_template_string("""<!doctype html><html lang="en"><meta charset="utf-8">
+        response=make_response(render_template_string("""<!doctype html><html lang="en"><meta charset="utf-8">
          <title>API key created</title><h1>API key created</h1>
          <p>Copy this key now; it cannot be retrieved again. Do not share or log it.</p>
-         <pre>{{token}}</pre><a href="/integrations">Back to integrations</a>""",token=token)
+         <pre>{{token}}</pre><a href="/integrations">Back to integrations</a>""",token=token))
         response.headers["Cache-Control"]="no-store"
         return response
 
