@@ -220,6 +220,8 @@ from analytics import register_analytics
 register_analytics(app, db)
 from portability import register_portability
 register_portability(app, db)
+from segments import register_segments
+register_segments(app, db)
 
 STYLE = """
 <style>

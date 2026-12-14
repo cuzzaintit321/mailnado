@@ -74,3 +74,7 @@ Visit /analytics for subscriber eligibility, suppression totals and per-campaign
 ## Data portability
 
 Authenticated administrators can download a consistent JSON workspace export at /export. It includes subscriber consent, suppressions, campaigns, templates, audience memberships, designs and delivery records. Credentials and unsubscribe tokens are excluded. Protect exported personal data. Use the database backup utility for restoration; JSON reimport is not implemented.
+
+## Dynamic audience rules
+
+At /segments save exact email-domain and name-contains rules, combined with AND when both are present. Counts reflect current opted-in, non-suppressed contacts. Create an explicit audience snapshot for campaign previews and simulations. Snapshots are static; refresh by creating a new snapshot. Rules are included in workspace exports.
