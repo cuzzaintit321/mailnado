@@ -142,6 +142,9 @@ def confirm(db,token):
                          VALUES(?,?,'opted_in',?)""",
                       (row["email"],row["name"],"Confirmed signup form "+str(row["page_id"])))
         c.execute("UPDATE signup_pending SET confirmed_at=CURRENT_TIMESTAMP WHERE id=?",(row["id"],))
+        # Trigger only persistent simulated actions, in the same transaction as consent.
+        from automation import enroll_confirmed_signup
+        enroll_confirmed_signup(c,row["email"])
     return True
 
 def register_landing_pages(app,db):

@@ -44,7 +44,7 @@ Each saved campaign has an authenticated `/campaigns/<id>/preflight` page with a
 
 ## Automation journey simulator
 
-Authenticated admins can create sequential journeys at `/automations` with **wait** and **simulate campaign** steps, manually enroll contacts with recorded consent, activate/pause dry runs and advance due steps. Enrollment and simulated actions are persisted; suppressions and consent are checked before every step. Journey editing is blocked after enrollment. **No automation sends email or enrolls contacts automatically.** Live triggered workflows, conditional branching, a scheduled worker and full automation-builder UX are still missing.
+Authenticated admins can create sequential journeys at `/automations` with **wait** and **simulate campaign** steps, manually enroll contacts with recorded consent or auto-enroll into explicitly configured journeys after confirmed double opt-in, activate/pause dry runs and advance due steps. Enrollment and simulated actions are persisted; suppressions and consent are checked before every step. Journey editing is blocked after enrollment. **No automation sends email or enrolls contacts automatically.** Live triggered workflows, conditional branching, a scheduled worker and full automation-builder UX are still missing.
 
 ## Block-based email composer
 

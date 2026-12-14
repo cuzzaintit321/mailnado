@@ -54,6 +54,25 @@ def initialize(db):
             PRIMARY KEY(enrollment_id,step_id)
         );
         """)
+        cols={r["name"] for r in c.execute("PRAGMA table_info(automation_journeys)")}
+        if "trigger_kind" not in cols:
+            c.execute("ALTER TABLE automation_journeys ADD COLUMN trigger_kind TEXT NOT NULL DEFAULT 'manual'")
+
+def enroll_confirmed_signup(c,email,now=None):
+    """Enqueue active confirmed-signup journeys inside the confirmation transaction.
+
+    No sending, repeated confirmation does not create duplicate enrollment.
+    """
+    now=timestamp(now)
+    if not eligible(c,email):return 0
+    journeys=c.execute("""SELECT j.id FROM automation_journeys j
+        WHERE j.active=1 AND j.trigger_kind='confirmed_signup'
+        AND EXISTS(SELECT 1 FROM automation_steps s WHERE s.journey_id=j.id)""").fetchall()
+    total=0
+    for j in journeys:
+        total+=c.execute("""INSERT OR IGNORE INTO automation_enrollments
+            (journey_id,email,due_at) VALUES(?,?,?)""",(j["id"],email,now)).rowcount
+    return total
 
 def eligible(c,email):
     return bool(c.execute("""SELECT 1 FROM contacts
@@ -158,6 +177,10 @@ def register_automation(app,db):
             <div class="grid"><section><h2>New journey</h2><form method="post" action="/automations">
             <input type="hidden" name="csrf" value="{{session.csrf}}">
             <input name="name" required maxlength="120" placeholder="Welcome sequence">
+            <label>Enroll trigger <select name="trigger_kind">
+            <option value="manual">Manual only</option>
+            <option value="confirmed_signup">Confirmed signup (dry run)</option>
+            </select></label>
             <button>Create journey</button></form></section>
             <section><h2>Process simulation</h2>
             <p>{{simulations}} email actions simulated. This manual action advances
@@ -167,7 +190,7 @@ def register_automation(app,db):
             <button>Process due steps</button></form></section></div>
             {% for j in journeys %}<section><h2>{{j.name}}</h2>
             <p><strong class="tag">{{'Active simulation' if j.active else 'Paused'}}</strong>
-            · {{j.steps}} steps · Journey {{j.id}}</p>
+            · {{j.steps}} steps · Trigger: {{j.trigger_kind}} · Journey {{j.id}}</p>
             {% for s in steps if s.journey_id==j.id %}
             <div class="step">{{s.position}}. {% if s.kind=='wait' %}Wait {{s.wait_minutes}} minutes{% else %}
             Simulate campaign {{s.campaign_id}}{% endif %}</div>{% endfor %}
@@ -196,7 +219,11 @@ def register_automation(app,db):
     def create_automation():
         name=request.form.get("name","").strip()
         if not 1<=len(name)<=120:abort(400)
-        with db() as c:c.execute("INSERT INTO automation_journeys(name) VALUES(?)",(name,))
+        trigger_kind=request.form.get("trigger_kind","manual")
+        if trigger_kind not in ("manual","confirmed_signup"):abort(400)
+        with db() as c:
+            c.execute("INSERT INTO automation_journeys(name,trigger_kind) VALUES(?,?)",
+                      (name,trigger_kind))
         return redirect("/automations",code=303)
 
     @app.post("/automations/<int:jid>/step")

@@ -17,7 +17,7 @@ This is a feature audit, not a claim of competitive equivalence.
 | A/B subject-line experiments | Partial; reproducible split for queued recipients | Live integration, conversions, significance, winner logic |
 | Signup forms | Partial; inactive-by-default forms with double opt-in | SES staging, bot resistance, external rate limiting and abuse review |
 | Landing pages | Partial; hosted branded template and form | Drag-and-drop editor, conversion analytics, production hosting |
-| Multi-step automation and autoresponders | Partial; operator-enrolled multi-step wait/campaign dry runs, no sends | Event triggers, visual branching, live safeguards and worker |
+| Multi-step automation and autoresponders | Partial; manual or confirmed-signup-triggered multi-step wait/campaign dry runs, no sends | Event triggers, visual branching, live safeguards and worker |
 | Personalized content | Partial; name, email and saved custom-field merge tokens with fallbacks | Live verification, conditional blocks |
 | Email verification | Missing | External verification service / results |
 | Spam/content preflight checks | Partial; offline advisory heuristics and operator checklist | Authentic provider spam testing, deliverability review |
