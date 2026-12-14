@@ -32,3 +32,7 @@ Never commit the .env or customer data. Before public deployment add TLS, rate l
 - Campaign templates and preview
 - Amazon SES integration with anti-abuse controls
 - Organization accounts, billing, analytics
+
+## Workspace update
+
+Reusable plain-text templates, draft editing/deletion, administrator-recorded consent and persistent suppression records are available. Imported contacts default to unknown consent. Suppressed addresses remain blocked even after contact deletion. No public unsubscribe endpoint or sending is implemented. Run tests with `python -m unittest discover -s tests -v` after installing requirements.
