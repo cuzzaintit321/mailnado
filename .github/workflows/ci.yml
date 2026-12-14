@@ -104,6 +104,21 @@ jobs:
       - run: bash -n setup.sh
       - run: python -m py_compile scripts/smoke_private.py scripts/bootstrap_private.py scripts/provision_workspace.py scripts/provision_reviewed.py scripts/restore_drill.py scripts/s3_backup_drill.py scripts/rotate_admin.py sns_verification.py event_worker.py scripts/invite_owner.py scripts/staging_probe.py owner_accounts.py release_gate.py
 
+  onboarding-docker-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install onboarding test dependencies
+        run: pip install -r requirements.txt
+      - name: Test verified customer approval through Docker owner activation and login
+        run: python scripts/onboarding_docker_smoke.py
+
   production-runtime-smoke:
     runs-on: ubuntu-latest
     timeout-minutes: 15
