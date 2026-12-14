@@ -21,7 +21,7 @@ except ModuleNotFoundError:
     from provision_workspace import ROOT, SLUG
 
 TOKEN=re.compile(r"^[A-Za-z0-9_-]{30,128}$")
-PORT=re.compile(r"127\\.0\\.0\\.1:([0-9]{4,5}):8000")
+PORT=re.compile(r"127\.0\.0\.1:([0-9]{4,5}):8000")
 
 def inspect(intake_db, request_id, workspace_root):
     intake=Path(intake_db)
