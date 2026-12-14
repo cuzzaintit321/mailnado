@@ -30,6 +30,10 @@ See [the honest feature comparison](ICONTACT_PARITY.md) for implemented, partial
 
 An authenticated `/experiments` screen supports saving a subject B for a campaign before queue preparation. An immutable, deterministic A/B assignment is recorded for each consented queued recipient, and the queue sends the assigned subject on an explicitly approved SES send. Reporting shows assigned, accepted, delivered and adverse-event counts, **not statistically proven winners**; open/click measurement is not implemented. This has only been verified in automated tests, not real SES experiments.
 
+## Contact personalization
+
+Campaign drafts support `{{name}}`, `{{email}}`, and `{{field.company}}`-style merge fields with optional fallbacks such as `{{name|Friend}}`. Each campaign has an authenticated [personalization preview](/campaigns/1/personalize) against an eligible saved contact. The guarded SES queue renders assigned subject and body per contact before sending; missing fields default to blank and control characters are stripped from subjects. No HTML injection or programmatic expressions are supported. Live integration remains unverified.
+
 ## Platform capabilities
 
 | Area | Available functionality |

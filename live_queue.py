@@ -121,9 +121,12 @@ def send_one(db,client,now=None):
                 msg=EmailMessage()
                 msg["From"]=os.environ["SES_FROM"]
                 msg["To"]=job["email"]
-                msg["Subject"]=job["subject"]
+                from personalization import context_for, render
+                with db() as c:
+                    context=context_for(c,job["email"])
+                msg["Subject"]=render(job["subject"],context,header=True)
                 msg["List-Unsubscribe"]="<"+link+">"
-                msg.set_content(job["body"]+"\n\n"+os.environ["SENDER_POSTAL_ADDRESS"]+"\nUnsubscribe: "+link)
+                msg.set_content(render(job["body"],context)+"\n\n"+os.environ["SENDER_POSTAL_ADDRESS"]+"\nUnsubscribe: "+link)
                 with db() as c:
                     c.execute("INSERT INTO unsubscribe_tokens(token,email) VALUES(?,?)",(token,job["email"]))
                 result=client.send_email(FromEmailAddress=os.environ["SES_FROM"],
