@@ -37,6 +37,8 @@ jobs:
           docker compose --profile backup --profile live-sending --profile provider-events --env-file .env.production.example -f compose.production.yaml config --quiet
       - name: Verify disabled-by-default production mail service profiles
         run: |
+          cp .env.production.example .env.production
+          trap 'rm -f .env.production' EXIT
           python3 - <<'PY'
           import json,subprocess
           command=["docker","compose","--profile","backup","--profile","live-sending",
