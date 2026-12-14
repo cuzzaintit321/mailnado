@@ -33,6 +33,7 @@ jobs:
           cp .env.production.example .env.production
           trap 'rm -f .env.production' EXIT
           docker compose --env-file .env.production.example -f compose.production.yaml config --quiet
+          docker compose --profile backup --env-file .env.production.example -f compose.production.yaml config --quiet
       - name: Start the actual production Compose application and verify health
         run: |
           cp .env.production.example .env.production
@@ -172,6 +173,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build Docker image (no deployment)
         run: docker build --tag mailnado-ci:${{ github.sha }} .
+      - name: Check encrypted backup operator CLI is packaged
+        run: docker run --rm --entrypoint python mailnado-ci:${{ github.sha }} scripts/s3_backup_drill.py --help
       - name: Start private loopback-only instance
         run: |
           docker run -d --name mailnado-ci --publish 127.0.0.1:18095:8000 \
