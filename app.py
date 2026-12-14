@@ -44,7 +44,7 @@ with db() as connection:
 @app.before_request
 def guard():
     session.setdefault("csrf", secrets.token_hex(32))
-    if request.endpoint not in ("login", "unsubscribe") and not session.get("auth"):
+    if request.endpoint not in ("login", "unsubscribe", "signup") and not session.get("auth"):
         return redirect("/login")
     if request.method == "POST" and not secrets.compare_digest(
         request.form.get("csrf", ""), session.get("csrf", "")
@@ -212,6 +212,8 @@ from designer import register_designer
 register_designer(app, db)
 from live import register_live
 register_live(app, db)
+from signup import register_signup
+register_signup(app, db)
 
 STYLE = """
 <style>

@@ -50,3 +50,7 @@ Install requirements and run `python -m unittest discover -s tests -v`.
 - Deployment hardening, rate limiting, MFA, audit logging, restore drills and independent security review
 
 Do not expose the administrator interface publicly before completing deployment hardening. Never commit environment files or subscriber data.
+
+## Workspace access requests
+
+Optional public intake at /signup (SIGNUP_REQUESTS_ENABLED=1) collects workspace applications for operator review at /workspace-requests. It does not create accounts, verify addresses or provision containers. Keep disabled until TLS and external rate limiting are configured.
