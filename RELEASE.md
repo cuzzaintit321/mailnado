@@ -26,7 +26,7 @@ python3 scripts/provision_queue.py \
   --port-start 18100 --port-end 18199 --confirm
 ```
 
-The command does **not** run Docker, send invitations, enable email, create billing subscriptions, or expose a public service. Each successfully generated request becomes `provisioned`, and an interrupted claim must follow the guarded recovery workflow below. No generated secrets are printed. The production release still requires an audited control-plane worker, automated deployment, HTTPS routing, owner activation and billing lifecycle before the public self-service checkbox can be completed.
+The command does **not** run Docker, send invitations, enable email, create billing subscriptions, or expose a public service. On a dedicated, access-controlled operator host, `--watch --interval-seconds 60 --confirm` optionally polls newly approved applications and generates up to 25 isolated configs per pass; `--max-cycles 3` limits supervised staging runs. The provisioning layer now takes an exclusive filesystem lock during port allocation and directory creation, rejecting concurrent collisions and unsafe workspace roots. Each successfully generated request becomes `provisioned`, and an interrupted claim must follow the guarded recovery workflow below. No generated secrets are printed. The production release still requires an audited control-plane worker, automated deployment, HTTPS routing, owner activation and billing lifecycle before the public self-service checkbox can be completed.
 
 ### Recovering interrupted operator-reviewed workspace provisioning
 
