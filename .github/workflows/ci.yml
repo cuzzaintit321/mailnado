@@ -52,6 +52,62 @@ jobs:
       - run: bash -n setup.sh
       - run: python -m py_compile scripts/smoke_private.py scripts/bootstrap_private.py scripts/provision_workspace.py scripts/provision_reviewed.py scripts/restore_drill.py scripts/s3_backup_drill.py scripts/rotate_admin.py scripts/invite_owner.py scripts/staging_probe.py owner_accounts.py release_gate.py
 
+  production-runtime-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build production-mode test image
+        run: docker build --tag mailnado-production-ci:${{ github.sha }} .
+      - name: Start isolated production-mode application with placeholder settings
+        run: |
+          docker run -d --name mailnado-production-ci \
+            --publish 127.0.0.1:18096:8000 \
+            --env SECRET_KEY=ci-production-test-only-session-key-not-a-real-secret-001 \
+            --env ADMIN_PASSWORD_HASH=scrypt:placeholder \
+            --env MAILNADO_DEPLOYMENT_MODE=production \
+            --env MAILNADO_REQUIRE_SUBSCRIPTION=1 \
+            --env COOKIE_SECURE=1 \
+            --env MAILNADO_TRUSTED_HOSTS=mail.example.com \
+            --env PUBLIC_BASE_URL=https://mail.example.com \
+            --env LIVE_QUEUE_ENABLED=0 --env LIVE_PILOT_ENABLED=0 \
+            --env SIGNUP_REQUESTS_ENABLED=0 --env PUBLIC_FORMS_ENABLED=0 \
+            mailnado-production-ci:${{ github.sha }}
+      - name: Assert production startup, trusted-host policy and Secure cookies
+        run: |
+          python3 - <<'PY'
+          import http.cookiejar, time, urllib.error, urllib.parse, urllib.request
+          base="http://127.0.0.1:18096"
+          for attempt in range(35):
+              try:
+                  with urllib.request.urlopen(base+"/healthz",timeout=2) as response:
+                      assert response.status==200
+                  break
+              except Exception:
+                  if attempt==34: raise
+                  time.sleep(1)
+          request=urllib.request.Request(base+"/login",headers={"Host":"mail.example.com"})
+          with urllib.request.urlopen(request,timeout=4) as response:
+              assert response.status==200
+              cookies=response.headers.get_all("Set-Cookie",[])
+              assert any("Secure" in c and "HttpOnly" in c for c in cookies),cookies
+          bad=urllib.request.Request(base+"/login",headers={"Host":"evil.example.com"})
+          try:
+              urllib.request.urlopen(bad,timeout=4)
+              raise AssertionError("Untrusted Host unexpectedly accepted")
+          except urllib.error.HTTPError as exc:
+              assert exc.code==400,exc.code
+          print("Production Flask trusted-host and cookie runtime checks passed")
+          PY
+      - name: Print production-mode startup diagnostics
+        if: always()
+        run: docker logs --tail 70 mailnado-production-ci || true
+      - name: Remove production test container
+        if: always()
+        run: docker rm -f mailnado-production-ci || true
+
   image-smoke:
     runs-on: ubuntu-latest
     timeout-minutes: 15
