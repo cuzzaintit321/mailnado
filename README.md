@@ -321,6 +321,10 @@ An activated private workspace owner can request email recovery at `/forgot-owne
 
 Sign-in now uses independent, SHA-256-keyed failure budgets for each email identity (and a separate legacy-bootstrap identity) rather than locking every workspace user after ten failures against one email. A larger 15-minute shared ceiling of 200 failures limits multi-identity stuffing; successful sign-in clears only the matching identity's counter. Stored throttle keys do not include plain email addresses. This reduces trivial cross-account denial of service, but is not a substitute for network-layer IP throttling, CAPTCHA, bot detection, independent security review or real staging load tests.
 
+## Read-only live staging probe
+
+For an **authorized staging deployment** with real HTTPS and restricted SES credentials, `python scripts/staging_probe.py --json` checks the external HTTPS `/healthz` endpoint, SES verified sender domain and DKIM, SES sending/production permissions, and **Stripe test-mode** account API accessibility. It does not send an email, alter accounts, create a charge or modify configuration. Its output deliberately keeps `commercial_release_ready: false` even if every read-only probe passes; real opt-in sends, bounce/complaint ingestion, one-click unsubscribe, billing webhooks, offsite restore, independent security review and tenant isolation still need evidence. Do not paste secret keys or API tokens into logs.
+
 ## Release preflight
 
 Run `python release_gate.py` (or `python release_gate.py --json`) to see blocking deployment configuration checks and external acceptance requirements. This offline tool is **intentionally incapable of certifying a production launch**: SES/SQS, public unsubscribe, tenant isolation, billing entitlement and security acceptance require separate end-to-end evidence. The isolated private Compose file explicitly forces live bulk sending, public forms, AI API requests and simulation workers off even if a stale environment file contains enabled flags.

@@ -13,6 +13,10 @@ Use `python release_gate.py --json` for a machine-readable local configuration a
 
 Local CI includes a two-process negative test proving that an administrator session cookie from one differently keyed private instance does not authenticate to another and its contacts do not appear in the second SQLite database. This **does not** establish production network or multi-tenant isolation.
 
+### Live staging preflight
+
+On an authorized staging host, `python scripts/staging_probe.py --json` performs read-only HTTPS, SES verified-domain/DKIM/account-permission and Stripe test-mode API checks. These are preliminary prerequisites only, not live delivery/billing/security acceptance. Do not run using a live Stripe secret key; the script intentionally requires a test-mode key and never prints credentials.
+
 ### Evidence required for every gate
 
 - Tenant authentication and authorization: signed integration test records showing two independent customers cannot access one another's data or reports.
