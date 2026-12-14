@@ -38,7 +38,8 @@ def register_settings(app, db):
         if request.method == "POST":
             updated = {}
             for key, (limit, _) in FIELDS.items():
-                value = request.form.get(key, "").strip()
+                value = request.form.get(key, "")
+                value = value.strip() if key != "subject_prefix" else value.strip("\r\n")
                 if len(value) > limit or any(ord(ch) < 32 and ch not in "\n\t" for ch in value):
                     abort(400, "Invalid setting")
                 if key not in ("reply_to", "draft_signature") and ("\n" in value or "\r" in value):
