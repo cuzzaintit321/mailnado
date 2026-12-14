@@ -9,4 +9,14 @@ The README development-preview notice stays until the following are implemented 
 - [ ] Deployment with TLS, verified sending domain, restricted AWS permissions, backups and tested restoration.
 - [ ] End-to-end staging test with consenting test recipients and independent security review.
 
+Use `python release_gate.py --json` for a machine-readable local configuration assessment. The tool deliberately never returns `commercial_release_ready: true`; manual evidence is required to clear the gates below.
+
+### Evidence required for every gate
+
+- Tenant authentication and authorization: signed integration test records showing two independent customers cannot access one another's data or reports.
+- Live sending: verified consent, HTTPS unsubscribe, SES/SQS bounce and complaint tests, provider quotas, suppression, cancellation and unknown-outcome replay checks.
+- Billing: signed Stripe test events and application entitlement tests on active, past-due and cancelled subscriptions.
+- Hosting: externally reachable TLS, least privilege, verified domain authentication, verified backup restoration and uptime/error alerts.
+- Security: external security testing, abuse protection review and documented incident-response plan.
+
 Passing unit tests alone is not a production readiness determination.
