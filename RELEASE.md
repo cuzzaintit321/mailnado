@@ -35,6 +35,12 @@ python3 scripts/s3_backup_drill.py --db /path/to/mailnado.db --bucket YOUR_VERSI
 
 This code has a mocked-S3 automated test suite; it has **not** run against an actual user's bucket and is not proof of configured backup schedules, AWS IAM least privilege, disaster-recovery time objectives, retention, or a full production restoration. The real off-host backup acceptance gate remains unchecked until those independent results exist.
 
+### Explicitly gated production SES workers
+
+The production Compose stack now includes a `live-queue-worker` profile and an `ses-event-worker` profile. Neither starts with ordinary `docker compose up`. To prevent accidental delivery, the web service and the delivery worker have **independent opt-in controls** (`MAILNADO_LIVE_WEB_ENABLED` and `MAILNADO_LIVE_WORKER_ENABLED`), both disabled by default. The event worker requires an operator-configured, IAM-restricted `SES_EVENT_QUEUE_URL`. The workers share the same persistent workspace database but have no public ports and run with reduced privileges.
+
+Do not enable any worker profile or either sending control until AWS sender verification, bounce/complaint redrive, suppression, unsubscribe, plan limits, network security and real staging delivery evidence are complete. A syntactically valid Compose file and passing CI are not substitutes for those provider acceptance tests.
+
 ### Live staging preflight
 
 On an authorized staging host, `python scripts/staging_probe.py --json` performs read-only HTTPS, SES verified-domain/DKIM/account-permission and Stripe test-mode API checks. These are preliminary prerequisites only, not live delivery/billing/security acceptance. Do not run using a live Stripe secret key; the script intentionally requires a test-mode key and never prints credentials.
