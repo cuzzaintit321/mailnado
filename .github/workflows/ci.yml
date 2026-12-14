@@ -140,7 +140,7 @@ jobs:
           os.environ["ADMIN_PASSWORD_HASH"]=generate_password_hash("ci-bootstrap-password-123456")
           client=app.test_client()
           def csrf_for(c):
-              with c.session_transaction() as sess:
+              with c.session_transaction(base_url=url) as sess:
                   return sess["csrf"]
           url="https://mail.example.com"
           assert client.get("/login",base_url=url).status_code==200
