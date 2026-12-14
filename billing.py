@@ -31,6 +31,9 @@ def register_billing(app,db):
           subscription_status TEXT NOT NULL DEFAULT 'none', price_id TEXT NOT NULL DEFAULT '');
           CREATE TABLE IF NOT EXISTS stripe_webhook_events(
           id TEXT PRIMARY KEY, event_type TEXT NOT NULL, created_at TEXT DEFAULT CURRENT_TIMESTAMP);""")
+        cols={row["name"] for row in c.execute("PRAGMA table_info(billing_workspace)")}
+        if "subscription_event_created" not in cols:
+            c.execute("ALTER TABLE billing_workspace ADD COLUMN subscription_event_created INTEGER NOT NULL DEFAULT 0")
         c.execute("INSERT OR IGNORE INTO billing_workspace(id,workspace_key) VALUES(1,?)",(secrets.token_urlsafe(24),))
     def workspace():
         with db() as c:
@@ -88,6 +91,9 @@ def register_billing(app,db):
             abort(400,"Invalid webhook signature")
         eid=event.get("id","")
         kind=event.get("type","")
+        event_created=event.get("created")
+        if not isinstance(event_created,int) or isinstance(event_created,bool) or event_created<=0:
+            abort(400,"Stripe event timestamp required")
         if not isinstance(eid,str) or not eid.startswith("evt_"): abort(400)
         obj=event.get("data",{}).get("object",{})
         if not isinstance(obj,dict): abort(400)
@@ -117,13 +123,26 @@ def register_billing(app,db):
                     m=obj.get("metadata") or {}
                     if (m.get("application")=="mailnado" and m.get("workspace_key")==w["workspace_key"]
                         and obj.get("id")==w["subscription_id"]):
-                        items=obj.get("items",{}).get("data",[])
-                        price=items[0].get("price",{}).get("id","") if items else ""
-                        c.execute("UPDATE billing_workspace SET subscription_status=?,price_id=? WHERE id=1",
-                                  (obj.get("status","unknown"),price))
+                        last=w["subscription_event_created"]
+                        # Fail closed for simultaneous or out-of-order provider events:
+                        # a same-second cancellation wins, while same-second activation
+                        # is not allowed to supersede an already recorded event.
+                        new_cancellation=(kind=="customer.subscription.deleted")
+                        newer=(event_created>last or
+                               (event_created==last and new_cancellation and
+                                w["subscription_status"]!="canceled"))
+                        if newer:
+                            items=obj.get("items",{}).get("data",[])
+                            price=items[0].get("price",{}).get("id","") if items else ""
+                            status="canceled" if new_cancellation else obj.get("status","unknown")
+                            c.execute("""UPDATE billing_workspace SET
+                                subscription_status=?,price_id=?,subscription_event_created=?
+                                WHERE id=1""",(status,price,event_created))
                 elif kind=="invoice.payment_failed":
                     sub=obj.get("subscription")
-                    if sub and sub==w["subscription_id"]:
-                        c.execute("UPDATE billing_workspace SET subscription_status='past_due' WHERE id=1")
+                    if sub and sub==w["subscription_id"] and event_created>w["subscription_event_created"]:
+                        c.execute("""UPDATE billing_workspace
+                            SET subscription_status='past_due',subscription_event_created=?
+                            WHERE id=1""",(event_created,))
             c.execute("INSERT INTO stripe_webhook_events(id,event_type) VALUES(?,?)",(eid,kind))
         return "",200

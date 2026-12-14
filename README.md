@@ -281,6 +281,10 @@ At `/campaign-queue`, an authenticated operator can identify stale sending attem
 
 At `/team`, the private workspace administrator can provision up to 20 password-protected viewer accounts. Viewers sign in using an email and password, with the existing administrator TOTP factor also required if configured. They may view the dashboard and selected report screens but cannot change contacts, send campaigns, approve queues, manage billing, create API tokens or manage team accounts. Disabling a viewer revokes the account immediately, including existing signed-in sessions. An owner can also reset a viewer's password; a random temporary credential is shown once, and changing the stored credential version invalidates all prior viewer sessions. The original administrator login remains unchanged (email blank). This is **not** public self-service registration, multi-tenant identity or complete RBAC; do not share the administrator account with external customers.
 
+## Stripe webhook ordering safeguards
+
+Recorded subscription events now retain their Stripe creation timestamp. When multiple signed events arrive out of order, an older update cannot resurrect a subscription after a newer cancellation or payment failure. At equal timestamps a cancellation wins. This is a conservative safety control, **not** complete subscription reconciliation; production still requires authorized Stripe API reconciliation and integration testing.
+
 ## Release preflight
 
 Run `python release_gate.py` (or `python release_gate.py --json`) to see blocking deployment configuration checks and external acceptance requirements. This offline tool is **intentionally incapable of certifying a production launch**: SES/SQS, public unsubscribe, tenant isolation, billing entitlement and security acceptance require separate end-to-end evidence. The isolated private Compose file explicitly forces live bulk sending, public forms, AI API requests and simulation workers off even if a stale environment file contains enabled flags.
