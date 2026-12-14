@@ -195,6 +195,7 @@ def edit_campaign(campaign_id):
 @app.post("/campaigns/<int:campaign_id>/delete")
 def delete_campaign(campaign_id):
     with db() as connection:
+        connection.execute("DELETE FROM designs WHERE campaign_id=?", (campaign_id,))
         connection.execute("DELETE FROM campaigns WHERE id=? AND status='draft'", (campaign_id,))
     return redirect("/")
 
@@ -204,6 +205,8 @@ from delivery import register_delivery
 register_delivery(app, db)
 from ses_test import register_ses
 register_ses(app, db)
+from designer import register_designer
+register_designer(app, db)
 
 STYLE = """
 <style>
@@ -245,6 +248,6 @@ PAGE = """<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name=
 <section><h2>Contacts <small>(latest 500)</small></h2><div style="overflow-x:auto"><table><thead><tr><th>Email</th><th>Name</th><th>Consent</th><th></th></tr></thead><tbody>
 {% for c in contacts %}<tr><td>{{c.email}}</td><td>{{c.name}}</td><td>{{c.effective_consent}}<form method="post" action="/contacts/{{c.id}}/consent"><input type="hidden" name="csrf" value="{{session.csrf}}"><select name="status"><option value="unknown">Unknown</option><option value="opted_in">Opted in</option><option value="unsubscribed">Unsubscribe</option></select><input name="note" placeholder="Consent source / evidence"><button>Update</button></form></td><td><form method="post" action="/contacts/{{c.id}}/delete"><input type="hidden" name="csrf" value="{{session.csrf}}"><button class="danger" aria-label="Delete {{c.email}}">Delete</button></form><form method="post" action="/contacts/{{c.id}}/unsubscribe-link"><input type="hidden" name="csrf" value="{{session.csrf}}"><button>Unsubscribe link</button></form></td></tr>{% else %}<tr><td colspan="4">No contacts yet.</td></tr>{% endfor %}
 </tbody></table></div></section>
-<section><h2>Saved campaigns</h2>{% for c in campaigns %}<div class="campaign"><h3>{{c.subject}}</h3><a href="/campaigns/{{c.id}}/preview">Preview and audience</a><span class="pill">{{c.status}}</span> <small>{% if c.scheduled %}Planned: {{c.scheduled}}{% else %}Unscheduled{% endif %}</small><p>{{c.body}}</p><details><summary>Edit draft</summary><form class="stack" method="post" action="/campaigns/{{c.id}}/edit"><input type="hidden" name="csrf" value="{{session.csrf}}"><input name="subject" value="{{c.subject}}" required><input type="datetime-local" name="scheduled" value="{{c.scheduled}}"><textarea name="body" required>{{c.body}}</textarea><button>Save changes</button></form></details><form method="post" action="/campaigns/{{c.id}}/delete"><input type="hidden" name="csrf" value="{{session.csrf}}"><button class="danger">Delete draft</button></form></div>{% else %}<p class="muted">No campaigns yet. Create your first draft above.</p>{% endfor %}</section>
+<section><h2>Saved campaigns</h2>{% for c in campaigns %}<div class="campaign"><h3>{{c.subject}}</h3><a href="/campaigns/{{c.id}}/preview">Preview and audience</a> · <a href="/campaigns/{{c.id}}/design">Email designer</a><span class="pill">{{c.status}}</span> <small>{% if c.scheduled %}Planned: {{c.scheduled}}{% else %}Unscheduled{% endif %}</small><p>{{c.body}}</p><details><summary>Edit draft</summary><form class="stack" method="post" action="/campaigns/{{c.id}}/edit"><input type="hidden" name="csrf" value="{{session.csrf}}"><input name="subject" value="{{c.subject}}" required><input type="datetime-local" name="scheduled" value="{{c.scheduled}}"><textarea name="body" required>{{c.body}}</textarea><button>Save changes</button></form></details><form method="post" action="/campaigns/{{c.id}}/delete"><input type="hidden" name="csrf" value="{{session.csrf}}"><button class="danger">Delete draft</button></form></div>{% else %}<p class="muted">No campaigns yet. Create your first draft above.</p>{% endfor %}</section>
 <section><h2>Template library</h2><form class="stack" method="post" action="/templates"><input type="hidden" name="csrf" value="{{session.csrf}}"><input name="name" placeholder="Template name" required><input name="subject" placeholder="Subject" required><textarea name="body" placeholder="Reusable message" required></textarea><button>Save template</button></form>{% for t in templates %}<div class="campaign"><h3>{{t.name}}</h3><p>{{t.subject}}</p><form method="post" action="/templates/{{t.id}}/use"><input type="hidden" name="csrf" value="{{session.csrf}}"><button>Create draft</button></form><form method="post" action="/templates/{{t.id}}/delete"><input type="hidden" name="csrf" value="{{session.csrf}}"><button class="danger">Delete template</button></form></div>{% endfor %}</section><form method="post" action="/logout"><input type="hidden" name="csrf" value="{{session.csrf}}"><button class="danger">Sign out</button></form>
 </main></body></html>"""

@@ -50,3 +50,7 @@ Campaign previews can queue persistent dry-run jobs for eligible recipients. The
 ## SES infrastructure test
 
 Optional single-recipient test delivery: set SES_TEST_ENABLED=1, SES_FROM, SES_TEST_RECIPIENT and AWS_REGION in the private environment and provide AWS credentials through the standard SDK credential chain. Verify sender and recipient as required by SES. Never commit credentials. Open /delivery/test as administrator and explicitly request a test. Bulk campaign delivery remains disabled. SES acceptance does not prove inbox delivery.
+
+## Email designer
+
+Drafts support saved brand names and accent colors, sandboxed HTML previews and copyable HTML source. This is a branded newsletter layout, not a drag-and-drop editor or live delivery template.
