@@ -60,8 +60,12 @@ def guard():
         return None
     if request.path.startswith("/unsubscribe-one-click/"):
         return None  # RFC 8058 bearer token; unmatched methods receive HTTP 405
-    if request.endpoint not in ("login", "unsubscribe", "unsubscribe_one_click", "signup", "landing_page", "confirm_subscription", "subscription_confirmed") and not session.get("auth"):
-        return redirect("/login")
+    if request.endpoint not in ("login", "unsubscribe", "unsubscribe_one_click", "signup", "landing_page", "confirm_subscription", "subscription_confirmed"):
+        if not session.get("auth"):
+            return redirect("/login")
+        from team_access import authorize
+        if not authorize(db,session,request.endpoint,request.method):
+            abort(403)
     if request.method == "POST" and not secrets.compare_digest(
         request.form.get("csrf", ""), session.get("csrf", "")
     ):
@@ -92,9 +96,13 @@ def login():
             if row and row["failures"]>=10:
                 abort(429,"Too many sign-in attempts. Try again in 15 minutes.")
             from admin_mfa import verify
-            valid=(check_password_hash(os.environ["ADMIN_PASSWORD_HASH"],
-                                       request.form.get("password", ""))
-                   and verify(request.form.get("totp", "")))
+            from team_access import authenticate
+            email=request.form.get("email","").strip()
+            viewer_id=(authenticate(db,email,request.form.get("password","")) if email else None)
+            valid=(bool(viewer_id) if email else
+                   check_password_hash(os.environ["ADMIN_PASSWORD_HASH"],
+                                       request.form.get("password", "")))
+            valid=valid and verify(request.form.get("totp", ""))
             if valid:
                 c.execute("DELETE FROM login_limits WHERE bucket=?",(bucket,))
             else:
@@ -102,6 +110,7 @@ def login():
         if valid:
             session.clear()
             session.update(auth=True, csrf=secrets.token_hex(32))
+            if viewer_id is not None:session["viewer_id"]=viewer_id
             session.permanent = True
             return redirect("/")
     return render_template_string(LOGIN,mfa_required=bool(os.getenv("ADMIN_TOTP_SECRET","").strip()))
@@ -307,6 +316,8 @@ from settings import read_preferences, register_settings
 register_settings(app, db)
 from audit_log import register_audit
 register_audit(app, db)
+from team_access import register_team
+register_team(app, db)
 
 STYLE = """
 <style>
@@ -364,7 +375,9 @@ details summary{cursor:pointer;color:#9cc4ff}
 </style>
 """
 
-LOGIN = """<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Login · MailNado</title>""" + STYLE + """</head><body><header><h1>Mail<span>Nado</span></h1><p>Email marketing, without the storm.</p></header><main style="max-width:490px"><section><h2>Administrator sign in</h2><form class="stack" method="post"><input type="hidden" name="csrf" value="{{session.csrf}}"><label for="password">Password</label><input id="password" type="password" name="password" autocomplete="current-password" required>
+LOGIN = """<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Login · MailNado</title>""" + STYLE + """</head><body><header><h1>Mail<span>Nado</span></h1><p>Email marketing, without the storm.</p></header><main style="max-width:490px"><section><h2>Administrator sign in</h2><form class="stack" method="post"><input type="hidden" name="csrf" value="{{session.csrf}}"><label for="email">Viewer email (leave empty for workspace administrator)</label>
+<input id="email" name="email" type="email" maxlength="254" autocomplete="username">
+<label for="password">Password</label><input id="password" type="password" name="password" autocomplete="current-password" required>
 {% if mfa_required %}<label for="totp">Authenticator code</label>
 <input id="totp" name="totp" inputmode="numeric" pattern="[0-9]{6}" maxlength="6"
 autocomplete="one-time-code" required>{% endif %}
@@ -373,7 +386,7 @@ autocomplete="one-time-code" required>{% endif %}
 PAGE = """<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dashboard · MailNado</title>""" + STYLE + """</head><body>
 <header><h1>Mail<span>Nado</span></h1><p>{{prefs.workspace_name}} · Your email marketing command center</p></header>
 <main>
-<nav class="quicknav" aria-label="Main navigation"><a class="active" aria-current="page" href="/">Overview</a><a href="/audiences">Audience</a><a href="/segments">Segments</a><a href="/experiments">A/B tests</a><a href="/automations">Automations</a><a href="/landing-pages">Landing pages</a><a href="/delivery">Campaign delivery</a><a href="/analytics">Analytics</a><a href="/engagement">Engagement</a><a href="/conversions">Conversions</a><a href="/billing">Billing</a><a href="/settings">Settings</a><a href="/integrations">Integrations</a><a href="/ai-writer">AI writer</a><a href="/social">Social</a><a href="/audit">Audit</a></nav>
+<nav class="quicknav" aria-label="Main navigation"><a class="active" aria-current="page" href="/">Overview</a><a href="/audiences">Audience</a><a href="/segments">Segments</a><a href="/experiments">A/B tests</a><a href="/automations">Automations</a><a href="/landing-pages">Landing pages</a><a href="/delivery">Campaign delivery</a><a href="/analytics">Analytics</a><a href="/engagement">Engagement</a><a href="/conversions">Conversions</a><a href="/billing">Billing</a><a href="/settings">Settings</a><a href="/integrations">Integrations</a><a href="/ai-writer">AI writer</a><a href="/social">Social</a><a href="/audit">Audit</a><a href="/team">Team</a></nav>
 <div class="hero"><div><div class="eyebrow">Workspace overview</div><h2>Your next big campaign starts here.</h2><p>Manage your audience, craft campaigns, and keep every message accountable — all in one place.</p></div><div class="hero-actions"><a class="action" href="/settings">⚙ Workspace settings</a><a class="action primary" href="#new-campaign">＋ Create campaign</a></div></div>
 <div class="metrics" aria-label="Workspace statistics">
 <div class="metric"><div class="metric-label">Total contacts</div><div class="metric-value">{{contact_count}}</div><div class="metric-detail">Saved audience addresses</div></div>
