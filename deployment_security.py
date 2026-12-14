@@ -55,7 +55,8 @@ def validate(env):
         failures.append(str(exc))
     try:
         p=urlsplit(env.get("PUBLIC_BASE_URL",""))
-        if (p.scheme!="https" or not public_dns_host(p.hostname) or p.username or p.password\n                or p.fragment or p.query or p.path not in ("", "/") or p.port not in (None, 443)):
+        if (p.scheme!="https" or not public_dns_host(p.hostname) or p.username or p.password
+                or p.fragment or p.query or p.path not in ("", "/") or p.port not in (None, 443)):
             failures.append("PUBLIC_BASE_URL must be valid public HTTPS")
         elif p.hostname.lower() not in hosts:
             failures.append("PUBLIC_BASE_URL hostname must be trusted")
