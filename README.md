@@ -26,6 +26,10 @@ MailNado is a self-hosted email marketing platform built with Python, Flask, SQL
 | Data ownership | JSON workspace export and verified SQLite backup utility |
 | Security | Hashed administrator password, CSRF protection, eight-hour sessions, loopback binding and opt-in live delivery |
 
+## Isolated private deployment
+
+A separate loopback-only evaluation deployment is described in [DEPLOY_PRIVATE.md](DEPLOY_PRIVATE.md). It does not expose public ports, enable email sending or allow live Stripe checkout.
+
 ## Quick start
 
 Requires Docker Compose and OpenSSL.

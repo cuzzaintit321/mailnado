@@ -42,10 +42,19 @@ with db() as connection:
     """)
     connection.execute("UPDATE contacts SET consent='unsubscribed' WHERE email IN (SELECT email FROM suppressions)")
 
+@app.get("/healthz")
+def healthz():
+    try:
+        with db() as connection:
+            connection.execute("SELECT 1").fetchone()
+        return {"status": "ok"}
+    except sqlite3.Error:
+        return {"status": "error"}, 503
+
 @app.before_request
 def guard():
     session.setdefault("csrf", secrets.token_hex(32))
-    if request.endpoint == "stripe_webhook":
+    if request.endpoint in ("stripe_webhook", "healthz"):
         return None
     if request.endpoint not in ("login", "unsubscribe", "signup") and not session.get("auth"):
         return redirect("/login")
