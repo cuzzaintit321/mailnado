@@ -53,7 +53,7 @@ Do not enable any worker profile or either sending control until AWS sender veri
 
 ### SES/SQS infrastructure prerequisites
 
-The SES event worker now runs a read-only SQS startup preflight before polling. It requires the SQS queue URL and ARN to match the exact SNS topic region and AWS account, an SSE-KMS key, a valid dead-letter queue redrive policy with 3–10 maximum receives, and an SNS `SendMessage` resource-policy statement constrained to the expected topic ARN. Without them, the worker refuses to poll or acknowledge events.
+The SES event worker now runs a read-only SQS startup preflight before polling. It requires the SQS queue URL and ARN to match the exact SNS topic region and AWS account, an SSE-KMS key, a valid dead-letter queue redrive policy with 3–10 maximum receives, and an SNS `SendMessage` resource-policy statement constrained to the expected topic ARN. It now verifies the actual dead-letter queue exists in that account and region, uses its own SSE-KMS key, and retains failures for 4–14 days. The worker's IAM role therefore needs read-only `sqs:GetQueueUrl` and `sqs:GetQueueAttributes` on the configured dead-letter queue in addition to its narrowly scoped primary queue permissions. It also rejects a separately broad or wildcard `SendMessage` allow even if a restricted SNS allow is present. Without them, the worker refuses to poll or acknowledge events.
 
 This preflight does not prove that the SQS queue policy contains no other permissive statements, that SNS delivery or redrive works, or that AWS IAM and KMS key policies are least privilege. The live queue, DLQ behavior, and provider integration must still be verified independently.
 
