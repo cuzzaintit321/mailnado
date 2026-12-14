@@ -34,7 +34,7 @@ jobs:
           trap 'rm -f .env.production' EXIT
           docker compose --env-file .env.production.example -f compose.production.yaml config --quiet
           docker compose --profile backup --env-file .env.production.example -f compose.production.yaml config --quiet
-          docker compose --profile backup --profile live-sending --profile provider-events --env-file .env.production.example -f compose.production.yaml config --quiet
+          docker compose --profile backup --profile live-sending --profile provider-events --profile billing-reconcile --env-file .env.production.example -f compose.production.yaml config --quiet
       - name: Verify disabled-by-default production mail service profiles
         run: |
           cp .env.production.example .env.production
@@ -42,7 +42,7 @@ jobs:
           python3 - <<'PY'
           import json,subprocess
           command=["docker","compose","--profile","backup","--profile","live-sending",
-                   "--profile","provider-events","--env-file",".env.production.example",
+                   "--profile","provider-events","--profile","billing-reconcile","--env-file",".env.production.example",
                    "-f","compose.production.yaml","config","--format","json"]
           config=json.loads(subprocess.check_output(command,text=True))
           services=config["services"]
@@ -51,7 +51,9 @@ jobs:
           assert "live-sending" in services["live-queue-worker"]["profiles"]
           assert "provider-events" in services["ses-event-worker"]["profiles"]
           assert "backup" in services["backup-drill"]["profiles"]
-          for name in ("live-queue-worker","ses-event-worker"):
+          assert "billing-reconcile" in services["billing-reconcile-worker"]["profiles"]
+          assert services["billing-reconcile-worker"]["environment"]["BILLING_RECONCILIATION_WORKER_ENABLED"] in ("0",0)
+          for name in ("live-queue-worker","ses-event-worker","billing-reconcile-worker"):
               assert services[name]["read_only"] is True
               assert "ALL" in services[name]["cap_drop"]
           print("Live sending and provider workers are opt-in; safe defaults verified")
