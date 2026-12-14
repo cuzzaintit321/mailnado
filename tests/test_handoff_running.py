@@ -33,7 +33,7 @@ class RunningHandoffTests(unittest.TestCase):
     def runner(self, command, **kwargs):
         self.calls.append((command,kwargs))
         return subprocess.CompletedProcess(command,0,
-            stdout="A"*45+"\\n",stderr="")
+            stdout="A"*45+"\n",stderr="")
     def call(self,rid=1,confirmed=True,runner=None):
         return running_handoff(self.intake,rid,self.workspaces,self.output,
             confirmed=confirmed,runner=runner or self.runner)
@@ -74,7 +74,7 @@ class RunningHandoffTests(unittest.TestCase):
         self.assertFalse(self.output.exists())
     def test_unexpected_output_refused(self):
         def malformed(command,**kw):
-            return subprocess.CompletedProcess(command,0,stdout="token\\nserver logs",stderr="")
+            return subprocess.CompletedProcess(command,0,stdout="token\nserver logs",stderr="")
         with self.assertRaises(RuntimeError):
             self.call(runner=malformed)
         self.assertFalse(self.output.exists())
