@@ -77,12 +77,16 @@ def _publisher_policy(policy, queue_arn, topic_arn):
         service=principal.get("Service") if isinstance(principal,dict) else None
         condition=stmt.get("Condition")
         exact=condition.get("ArnEquals") if isinstance(condition,dict) else None
+        account=topic_arn.split(":")[4]
+        extra=condition.get("StringEquals") if isinstance(condition,dict) else None
+        additional_ok=(extra is None or extra=={"aws:SourceAccount":account})
         if (service!="sns.amazonaws.com"
                 or actions!=["sqs:SendMessage"]
                 or resources!=[queue_arn]
                 or not isinstance(exact,dict)
                 or exact!={"aws:SourceArn":topic_arn}
-                or set(condition)!={"ArnEquals"}):
+                or set(condition)-{"ArnEquals","StringEquals"}
+                or not additional_ok):
             raise ValueError("SQS sender permission must be restricted to the exact SNS topic")
         trusted=True
     if not trusted:
