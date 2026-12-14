@@ -207,6 +207,8 @@ from ses_test import register_ses
 register_ses(app, db)
 from designer import register_designer
 register_designer(app, db)
+from live import register_live
+register_live(app, db)
 
 STYLE = """
 <style>
@@ -235,7 +237,7 @@ LOGIN = """<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name
 PAGE = """<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dashboard · MailNado</title>""" + STYLE + """</head><body>
 <header><h1>Mail<span>Nado</span></h1><p>Campaigns, contacts and smarter communication.</p></header>
 <main><div class="notice"><strong>Sandbox mode:</strong> Nothing sends email. Dates are UTC; the optional simulation worker processes due drafts. Do not expose this prototype to the public internet.</div>
-<div class="grid"><section><h2>Contacts</h2><div class="stat">{{contact_count}}</div><p class="muted">Saved email addresses · {{eligible}} eligible by recorded consent</p></section><section><h2>Campaigns</h2><div class="stat">{{campaign_count}}</div><p class="muted">Saved campaign drafts · <a href="/audiences">Manage audiences</a> · <a href="/delivery">Delivery simulations</a> · <a href="/delivery/test">SES test</a></p></section></div>
+<div class="grid"><section><h2>Contacts</h2><div class="stat">{{contact_count}}</div><p class="muted">Saved email addresses · {{eligible}} eligible by recorded consent</p></section><section><h2>Campaigns</h2><div class="stat">{{campaign_count}}</div><p class="muted">Saved campaign drafts · <a href="/audiences">Manage audiences</a> · <a href="/delivery">Delivery simulations</a> · <a href="/delivery/test">SES test</a> · <a href="/live">Live pilot</a></p></section></div>
 <div class="grid"><section><h2>Add a contact</h2><p class="muted">Add only addresses you have permission to contact.</p>
 <form method="post" action="/contacts"><input type="hidden" name="csrf" value="{{session.csrf}}"><input type="email" name="email" required placeholder="Email address"><input name="name" placeholder="Name"><button>Add</button></form>
 <h2>Import contacts</h2><p class="muted">CSV columns: email,name · UTF-8 · max 2 MB or 10,000 rows.</p>
