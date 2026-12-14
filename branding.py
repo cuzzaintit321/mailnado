@@ -5,7 +5,7 @@ redirects are deliberately untouched.
 """
 import re
 
-_FAVICON = '<link rel="icon" href="/static/mailnado-icon.webp?v=2" type="image/webp">'
+_FAVICON = '<link rel="icon" href="/static/mailnado-favicon.png?v=3" type="image/png" sizes="64x64">'
 _CSS = """<style id="mailnado-brand">
 .mn-brand{display:inline-flex;align-items:center;gap:.25rem;text-decoration:none;color:#eff5ff!important;
 font-family:system-ui,-apple-system,sans-serif;font-size:clamp(1.15rem,2vw,1.7rem);

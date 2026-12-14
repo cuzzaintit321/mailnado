@@ -7,6 +7,7 @@ class BrandingTests(unittest.TestCase):
         response=app.test_client().get("/login")
         html=response.get_data(as_text=True)
         self.assertEqual(response.status_code,200)
+        self.assertIn("mailnado-favicon.png?v=3",html)
         self.assertIn("mailnado-icon.webp",html)
         self.assertIn('aria-label="MailNado home"',html)
         self.assertIn("Administrator sign in",html)
@@ -23,6 +24,12 @@ class BrandingTests(unittest.TestCase):
         self.assertEqual(result.status_code,200)
         self.assertGreater(len(result.data),1000)
         self.assertEqual(result.mimetype,"image/webp")
+
+    def test_new_favicon_is_png(self):
+        result=app.test_client().get("/static/mailnado-favicon.png")
+        self.assertEqual(result.status_code,200)
+        self.assertEqual(result.mimetype,"image/png")
+        self.assertTrue(result.data.startswith(b"\x89PNG\r\n\x1a\n"))
 
     def test_non_html_unchanged(self):
         response=app.test_client().get("/healthz")
