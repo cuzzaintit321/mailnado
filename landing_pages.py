@@ -10,6 +10,7 @@ import secrets
 import sqlite3
 from datetime import datetime, timezone, timedelta
 from urllib.parse import urlsplit
+from deployment_security import valid_public_base_url
 from flask import abort, redirect, render_template_string, request, session
 
 EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
@@ -31,10 +32,9 @@ def public_enabled():
     return os.getenv("PUBLIC_FORMS_ENABLED") == "1"
 
 def confirmation_configured():
-    url=urlsplit(os.getenv("PUBLIC_BASE_URL",""))
     return (public_enabled() and os.getenv("FORM_CONFIRMATION_ENABLED")=="1"
             and bool(os.getenv("SES_FROM") and os.getenv("AWS_REGION"))
-            and url.scheme=="https" and bool(url.netloc) and not url.username and not url.password)
+            and valid_public_base_url(os.getenv("PUBLIC_BASE_URL","")))
 
 def make_hash(token):
     return hashlib.sha256(token.encode("ascii")).hexdigest()
