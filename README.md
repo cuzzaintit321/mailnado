@@ -15,7 +15,7 @@ MailNado is a self-hosted email marketing platform built with Python, Flask, SQL
 | Category | Available in the development preview | Not yet production-complete |
 | --- | --- | --- |
 | Contact marketing | Consent-aware contacts, CSV import, custom fields, tags, audiences, segments and personalization | Large-scale validation and enterprise permissions |
-| Campaign creation | Drafts, templates, A/B subject allocation, HTML block preview/export and content preflight | Full drag-and-drop design and approved HTML sending |
+| Campaign creation | Drafts, templates, A/B subject allocation, approved-queue HTML block snapshots with text fallback, preview/export and content preflight | Drag-and-drop designer, media library and real SES HTML delivery verification |
 | Onboarding | Hosted opt-in pages with email confirmation, disabled by default | Live SES testing, advanced anti-abuse and self-service tenant signup |
 | Automation | Timed simulation journeys, confirmed-signup triggers and optional simulation worker | Live triggered delivery, branching and production scheduler |
 | Analytics | SES event reconciliation plus operator-imported opens, clicks and conversions | Trusted automatic attribution and independent measurement |
@@ -62,7 +62,7 @@ Authenticated admins can create sequential journeys at `/automations` with **wai
 
 ## Block-based email composer
 
-Use `/campaigns/<id>/blocks` for a responsive saved HTML email preview with heading, paragraph, HTTPS button, and divider blocks. Operators can reorder and remove blocks, choose an accent theme and export sanitized HTML. Links are HTTPS-only; user content is escaped and previewed in a sandboxed iframe. **The block composer is preview/export only; it does not silently change any SES campaign payload or approval state.** Full drag-and-drop editing, media assets, versioning and live HTML sending are still pending.
+Use `/campaigns/<id>/blocks` for a responsive saved HTML email preview with heading, paragraph, HTTPS button, and divider blocks. Operators can reorder and remove blocks, choose an accent theme and export sanitized HTML. Links are HTTPS-only; user content is escaped and previewed in a sandboxed iframe. **When an operator prepares a new campaign queue, saved blocks are snapshotted with their theme. Only separately approved SES queue sends add a safely escaped HTML alternative alongside the original plain-text body, with unsubscribe and postal-address footer.** Later block edits do not change queued content. This behavior has passed mocked SES tests; real HTML delivery and client rendering remain unverified. Drag-and-drop editing, media assets and versioning remain pending.
 
 ## Engagement analytics from trusted operator imports
 
@@ -116,6 +116,9 @@ Configure a securely generated base32 `ADMIN_TOTP_SECRET` as an environment secr
 ## Deployment status
 
 **MailNado is not installed on yeet.** That private installation, its Docker containers and local data volume were removed. The repository is still available for a future deployment. Nothing in this README change reinstalls it or enables live services.
+
+## Production-oriented deployment template (not live)
+The repository now includes `compose.production.yaml`, `Caddyfile.production`, and `.env.production.example` as a hardened, single-workspace HTTPS deployment foundation. GitHub Actions validates the Compose configuration and Caddyfile without deploying. **This is not an operational production site, automated tenant onboarding, verified public TLS, or release acceptance.** It deliberately forces all live sending and public signup flags off, requires activated owner credentials, and does not provide off-host backups. Do not publish the service or activate Stripe products until the requirements in [RELEASE.md](RELEASE.md) are independently verified.
 
 ## Isolated private deployment
 
