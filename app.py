@@ -252,6 +252,8 @@ from segments import register_segments
 register_segments(app, db)
 from billing import register_billing
 register_billing(app, db)
+from branding import register_branding
+register_branding(app)
 
 STYLE = """
 <style>

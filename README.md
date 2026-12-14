@@ -1,3 +1,5 @@
+<img src="static/mailnado-icon.webp" alt="MailNado envelope vortex logo" width="100">
+
 ![MailNado](assets/cover.png)
 
 # MailNado
@@ -7,6 +9,10 @@
 MailNado is a self-hosted email marketing platform built with Python, Flask, SQLite and Docker. Manage subscribers, design branded newsletters, segment audiences, evaluate campaigns and reconcile Amazon SES delivery outcomes from your own infrastructure.
 
 > Current release: development preview for private evaluation and operator-managed installations. Live delivery is an explicitly enabled single-recipient pilot; automated bulk sending and self-service account creation are not available yet.
+
+## Branding
+
+The MailNado envelope-vortex logo appears on login, dashboard and other HTML administration pages, as well as the browser favicon. The existing cover image remains unchanged. The branding helper does not alter sent emails, campaign exports or JSON responses.
 
 ## Platform capabilities
 
