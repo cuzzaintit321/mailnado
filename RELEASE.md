@@ -31,6 +31,6 @@ CI runs on pushes, pull requests, daily at 09:17 UTC, and manual workflow dispat
 
 CI now includes a **dependency vulnerability audit** using `pip-audit --strict`. This checks resolved Python packages against known advisories at run time; it may block CI when advisories are found. A clean audit is not a penetration test, security certification, or proof of safe dependency behavior. No vulnerability ignores are configured.
 
-CI also builds the Docker image and performs a private loopback `/healthz` smoke test. A successful build and health check do not certify production security, multi-tenant authorization or provider delivery.
+CI also validates the production-oriented Compose topology and HTTPS Caddyfile, builds the Docker image and performs a private loopback `/healthz` smoke test. A successful build and health check do not certify production security, multi-tenant authorization or provider delivery.
 
-Passing unit tests alone is not a production readiness determination.
+Approved-queue multipart HTML delivery now snapshots safe editor blocks and includes text fallback and legal footer in mocked SES tests. Its real-world SES and recipient-client acceptance is still outstanding. Passing unit tests alone is not a production readiness determination.
