@@ -67,8 +67,8 @@ def guard():
         from owner_accounts import authorize as authorize_owner,owner_active
         if session.get("owner_id") is not None:
             if not authorize_owner(db,session):abort(403)
-        elif session.get("viewer_id") is None and owner_active(db):
-            # A signed legacy bootstrap session loses access on activation.
+        elif session.get("viewer_id") is None and (owner_active(db) or os.getenv("MAILNADO_DEPLOYMENT_MODE")=="production"):
+            # Bootstrap sessions never authorize production; activation revokes them elsewhere.
             abort(403)
         if not authorize(db,session,request.endpoint,request.method):
             abort(403)
@@ -115,6 +115,7 @@ def login():
             owner=(authenticate_owner(db,email,password) if email else None)
             viewer_id=(authenticate_viewer(db,email,password) if email and not owner else None)
             valid=(bool(owner or viewer_id) if email else
+                   os.getenv("MAILNADO_DEPLOYMENT_MODE")!="production" and
                    not owner_active(db) and check_password_hash(os.environ["ADMIN_PASSWORD_HASH"],password))
             valid=valid and verify(request.form.get("totp", ""))
             if valid:
