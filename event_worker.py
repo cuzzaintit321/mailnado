@@ -25,7 +25,14 @@ def main():
     from botocore.config import Config
     queue=os.environ["SES_EVENT_QUEUE_URL"]
     expected_topic=os.environ["SES_EVENT_SNS_TOPIC_ARN"]
-    client=boto3.client("sqs",region_name=os.environ["AWS_REGION"],config=Config(read_timeout=30,connect_timeout=5))
+    from sqs_preflight import check_queue
+    if expected_topic.split(":")[3]!=os.environ["AWS_REGION"]:
+        raise SystemExit("SNS topic region must match AWS_REGION")
+    client=boto3.client("sqs",region_name=os.environ["AWS_REGION"],
+        config=Config(read_timeout=30,connect_timeout=5,retries={"total_max_attempts":1}))
+    # Fail closed before polling if bucket, publisher policy, or DLQ protection
+    # is not configured. No queue data is ingested or deleted on failure.
+    check_queue(client,queue,expected_topic)
     while True:
         try:
             response=client.receive_message(QueueUrl=queue,MaxNumberOfMessages=10,WaitTimeSeconds=20,VisibilityTimeout=120)
