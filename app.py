@@ -214,6 +214,8 @@ from live import register_live
 register_live(app, db)
 from signup import register_signup
 register_signup(app, db)
+from provider_events import register_events
+register_events(app, db)
 
 STYLE = """
 <style>

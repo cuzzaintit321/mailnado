@@ -54,3 +54,7 @@ Do not expose the administrator interface publicly before completing deployment 
 ## Workspace access requests
 
 Optional public intake at /signup (SIGNUP_REQUESTS_ENABLED=1) collects workspace applications for operator review at /workspace-requests. It does not create accounts, verify addresses or provision containers. Keep disabled until TLS and external rate limiting are configured.
+
+## Provider event reporting
+
+Administrators can import trusted SES event JSON arrays at /provider-events. Events are matched against recorded provider message IDs and recipient addresses. Permanent bounces and complaints create persistent suppressions; delivery events are counted separately. This is manual reconciliation, not an authenticated automatic SNS webhook.
