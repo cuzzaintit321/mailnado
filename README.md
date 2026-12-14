@@ -46,6 +46,10 @@ Each saved campaign has an authenticated `/campaigns/<id>/preflight` page with a
 
 Authenticated admins can create sequential journeys at `/automations` with **wait** and **simulate campaign** steps, manually enroll contacts with recorded consent, activate/pause dry runs and advance due steps. Enrollment and simulated actions are persisted; suppressions and consent are checked before every step. Journey editing is blocked after enrollment. **No automation sends email or enrolls contacts automatically.** Live triggered workflows, conditional branching, a scheduled worker and full automation-builder UX are still missing.
 
+## Block-based email composer
+
+Use `/campaigns/<id>/blocks` for a responsive saved HTML email preview with heading, paragraph, HTTPS button, and divider blocks. Operators can reorder and remove blocks, choose an accent theme and export sanitized HTML. Links are HTTPS-only; user content is escaped and previewed in a sandboxed iframe. **The block composer is preview/export only; it does not silently change any SES campaign payload or approval state.** Full drag-and-drop editing, media assets, versioning and live HTML sending are still pending.
+
 ## Platform capabilities
 
 | Area | Available functionality |
