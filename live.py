@@ -36,6 +36,8 @@ def register_live(app, db):
             if not draft: abort(404)
             if not c.execute("SELECT 1 FROM contacts WHERE email=? AND consent='opted_in' AND email NOT IN (SELECT email FROM suppressions)",(email,)).fetchone(): abort(409,"Recipient not eligible")
             if c.execute("SELECT COUNT(*) FROM live_attempts WHERE date(created_at)=date('now')").fetchone()[0]>=10: abort(429)
+            from plan_entitlements import can_claim
+            if not can_claim(c):abort(403,"Subscription inactive or monthly limit reached")
             if c.execute("SELECT 1 FROM live_attempts WHERE campaign_id=? AND email=?",(campaign,email)).fetchone(): abort(409,"Already attempted; check provider records")
             token=secrets.token_urlsafe(32)
             c.execute("INSERT INTO unsubscribe_tokens VALUES(?,?)",(token,email))

@@ -211,6 +211,10 @@ python -m unittest discover -s tests -v
 
 GitHub Actions runs automated checks. See the Actions tab for current results.
 
+## Staging-only subscription entitlement gate
+
+`MAILNADO_REQUIRE_SUBSCRIPTION=1` activates a fail-closed local check before approving/claiming live queue recipients or sending through the single-recipient pilot. A workspace must have a **signed-webhook-recorded active subscription**, a matching `MAILNADO_PRICE_STARTER/PRO/BUSINESS` price ID, and a positive configured `MAILNADO_MONTHLY_STARTER/PRO/BUSINESS_LIMIT`. The gate counts already reserved live attempts in the current UTC month; it never retries ambiguous sends. Private/operator-only setups leave this off, and real sending remains disabled there. Production startup refuses configurations that omit the entitlement gate. **This is not complete SaaS tenant billing**: stale/out-of-order webhooks, subscription reconciliation, per-customer identity, concurrent distributed senders and plans still require integration and security review.
+
 ## Stripe billing (optional)
 
 MailNado can use the same Reboot Syndicate Stripe account as BeepNado with entirely separate MailNado products and recurring price IDs. This does NOT create customer accounts, enable bulk sending, or change BeepNado billing.

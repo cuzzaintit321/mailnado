@@ -2,7 +2,7 @@
 
 The README development-preview notice stays until the following are implemented and verified.
 
-- [ ] Tenant-isolated self-service registration, email verification, account recovery and abuse controls.
+- [ ] Tenant-isolated self-service registration, email verification, account recovery, signed webhook reconciliation, subscription entitlement enforcement and abuse controls. A local single-workspace subscription gate is implemented but not a complete SaaS authorization system.
 - [ ] Durable live campaign queue with explicit approval, scheduling, cancellation, consent rechecks, provider quotas, duplicate prevention and uncertain-outcome reconciliation; real SES sending and RFC 8058 one-click unsubscribe must pass a live staging test.
 - [ ] Authenticated provider event ingestion configured and tested against real SES/SQS infrastructure.
 - [ ] Tenant isolation, authentication, authorization and rate-limit integration tests.

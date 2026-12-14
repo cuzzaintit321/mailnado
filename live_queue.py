@@ -64,6 +64,9 @@ def prepare(db,campaign,group=None,now=None):
 
 def approve(db,qid):
     if not enabled() or not limit():raise PermissionError("Live queue disabled")
+    from plan_entitlements import allowance
+    with db() as c:
+        if allowance(c)==0:raise PermissionError("Subscription unavailable or plan limit missing")
     with db() as c:
         if c.execute("UPDATE campaign_queues SET state='approved' WHERE id=? AND state='pending'",(qid,)).rowcount!=1:
             raise ValueError("Not pending")
@@ -86,6 +89,9 @@ def claim(db,now=None):
         c.execute("BEGIN IMMEDIATE")
         if c.execute("SELECT COUNT(*) FROM live_attempts WHERE date(created_at)=date('now')").fetchone()[0]>=limit():
             return None
+        from plan_entitlements import can_claim
+        if not can_claim(c):
+            return None  # No paid entitlement or monthly quota exhausted
         row=c.execute("""SELECT j.id,j.email,j.queue_id,q.campaign_id,
                       COALESCE(NULLIF(j.subject_override,''),q.subject) AS subject,q.body
                       FROM campaign_jobs j JOIN campaign_queues q ON j.queue_id=q.id

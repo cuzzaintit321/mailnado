@@ -3,7 +3,7 @@ from deployment_security import validate, trusted_hosts
 class DeploymentSecurityTests(unittest.TestCase):
     def setUp(self):
         self.good={
-            "MAILNADO_DEPLOYMENT_MODE":"production","COOKIE_SECURE":"1",
+            "MAILNADO_DEPLOYMENT_MODE":"production","COOKIE_SECURE":"1","MAILNADO_REQUIRE_SUBSCRIPTION":"1",
             "SECRET_KEY":"X"*64,"ADMIN_PASSWORD_HASH":"scrypt:mock",
             "MAILNADO_TRUSTED_HOSTS":"mail.example.com",
             "PUBLIC_BASE_URL":"https://mail.example.com"

@@ -25,6 +25,8 @@ def validate(env):
     failures=[]
     if env.get("COOKIE_SECURE")!="1":
         failures.append("COOKIE_SECURE must be 1")
+    if env.get("MAILNADO_REQUIRE_SUBSCRIPTION")!="1":
+        failures.append("MAILNADO_REQUIRE_SUBSCRIPTION must be 1 in production")
     if len(env.get("SECRET_KEY",""))<32:
         failures.append("SECRET_KEY must be >=32 random characters")
     if not env.get("ADMIN_PASSWORD_HASH","").startswith(("scrypt:","pbkdf2:")):
