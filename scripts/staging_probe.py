@@ -68,11 +68,34 @@ def stripe_access(key,client=None):
     except Exception:
         return False,"Stripe test-mode API probe failed"
 
-def run(env,health=https_health,ses=ses_identity,stripe=stripe_access):
+def sqs_infrastructure(region, queue_url, topic_arn, client_factory=None):
+    """Read actual queue/DLQ attributes, KMS setting and SNS publisher policy."""
+    if not region or not queue_url or not topic_arn:
+        return False,"SES_EVENT_QUEUE_URL, SES_EVENT_SNS_TOPIC_ARN and AWS_REGION required"
+    if topic_arn.split(":")[3:4]!=[region]:
+        return False,"SNS topic and AWS_REGION mismatch"
+    try:
+        from sqs_preflight import check_queue
+        if client_factory is None:
+            import boto3
+            client_factory=boto3.client
+        client=client_factory("sqs",region_name=region)
+        checks=check_queue(client,queue_url,topic_arn)
+        if not all(checks.values()):
+            return False,"One or more SQS infrastructure requirements failed"
+        return True,"SNS publisher, encrypted queue and encrypted DLQ retention verified"
+    except Exception:
+        return False,"SQS infrastructure or IAM access failed the read-only preflight"
+
+def run(env,health=https_health,ses=ses_identity,stripe=stripe_access,
+        sqs=sqs_infrastructure):
     checks={
         "https_health":health(env.get("PUBLIC_BASE_URL","")),
         "ses_identity":ses(env.get("AWS_REGION",""),env.get("SES_FROM","")),
-        "stripe_test_access":stripe(env.get("STRIPE_SECRET_KEY",""))
+        "stripe_test_access":stripe(env.get("STRIPE_SECRET_KEY","")),
+        "sqs_infrastructure":sqs(env.get("AWS_REGION",""),
+            env.get("SES_EVENT_QUEUE_URL",""),
+            env.get("SES_EVENT_SNS_TOPIC_ARN",""))
     }
     results={name:{"passed":bool(value[0]),"detail":value[1]}
              for name,value in checks.items()}
