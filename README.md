@@ -58,3 +58,7 @@ Optional public intake at /signup (SIGNUP_REQUESTS_ENABLED=1) collects workspace
 ## Provider event reporting
 
 Administrators can import trusted SES event JSON arrays at /provider-events. Events are matched against recorded provider message IDs and recipient addresses. Permanent bounces and complaints create persistent suppressions; delivery events are counted separately. This is manual reconciliation, not an authenticated automatic SNS webhook.
+
+## License
+
+Copyright © 2026 Jason Edwards. All rights reserved. MailNado is proprietary software; see [LICENSE](LICENSE). Third-party dependencies retain their respective licenses.
