@@ -10,7 +10,7 @@ class OwnerActivationTests(unittest.TestCase):
         with db() as c:
             c.execute("DELETE FROM owner_activation")
             c.execute("DELETE FROM workspace_owner")
-        self.environ={"OWNER_ACTIVATION_ENABLED":"1","PUBLIC_BASE_URL":"https://mail.example.test"}
+        self.environ={"OWNER_ACTIVATION_ENABLED":"1","PUBLIC_BASE_URL":"https://mail.example.com"}
     def tearDown(self):
         with db() as c:
             c.execute("DELETE FROM owner_activation")
