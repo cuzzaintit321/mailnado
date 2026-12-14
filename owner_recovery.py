@@ -10,7 +10,7 @@ import re
 import secrets
 from datetime import datetime, timezone, timedelta
 from email.message import EmailMessage
-from urllib.parse import urlsplit
+from deployment_security import valid_public_base_url
 from flask import abort, redirect, render_template_string, request, session
 from werkzeug.security import generate_password_hash
 
@@ -18,14 +18,8 @@ TOKEN = re.compile(r"^[A-Za-z0-9_-]{30,128}$")
 
 def enabled(env=None):
     env = os.environ if env is None else env
-    try:
-        base = urlsplit(env.get("PUBLIC_BASE_URL", ""))
-    except ValueError:
-        return False
     return (env.get("OWNER_RECOVERY_ENABLED") == "1"
-            and base.scheme == "https" and bool(base.hostname)
-            and not base.username and not base.password
-            and not base.fragment and not base.query
+            and valid_public_base_url(env.get("PUBLIC_BASE_URL", ""))
             and bool(env.get("SES_FROM") and env.get("AWS_REGION")))
 
 def token_hash(token):
