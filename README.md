@@ -313,6 +313,10 @@ An operator may run `python scripts/invite_owner.py --db /secure/isolated/mailna
 
 GitHub Actions now builds the actual Dockerfile and starts a **loopback-only, temporary, sending-disabled** instance on the GitHub runner. It checks `/healthz` and removes the test container. This verifies packaging and a basic boot path in addition to Python unit tests; it does **not** deploy MailNado on `yeet`, prove production HTTPS, authenticate customers, or exercise real AWS/Stripe integrations.
 
+## Owner password recovery (opt-in, 30-minute signed workflow)
+
+An activated private workspace owner can request email recovery at `/forgot-owner-password` only when `OWNER_RECOVERY_ENABLED=1`, a valid HTTPS `PUBLIC_BASE_URL`, `SES_FROM` and `AWS_REGION` are configured. Recovery requests are rate-limited, do not reveal whether an owner address exists, and send an SES link with a hashed, expiring, single-use token. Resetting the password rotates the owner's credential version and invalidates signed-in owner sessions. The 30-minute token cannot be reused. **Real SES, domain ownership and anti-abuse behavior still require live staging verification.** This is not open signup, a recovery mechanism for viewer accounts, or an independently security-audited SaaS identity service.
+
 ## Release preflight
 
 Run `python release_gate.py` (or `python release_gate.py --json`) to see blocking deployment configuration checks and external acceptance requirements. This offline tool is **intentionally incapable of certifying a production launch**: SES/SQS, public unsubscribe, tenant isolation, billing entitlement and security acceptance require separate end-to-end evidence. The isolated private Compose file explicitly forces live bulk sending, public forms, AI API requests and simulation workers off even if a stale environment file contains enabled flags.
