@@ -1,0 +1,18 @@
+{
+    email {$ACME_EMAIL}
+    admin off
+}
+
+{$MAILNADO_DOMAIN} {
+    encode zstd gzip
+    reverse_proxy mailnado:8000 {
+        header_up Host {host}
+        header_up X-Forwarded-Proto {scheme}
+    }
+    header {
+        -Server
+        X-Content-Type-Options nosniff
+        Referrer-Policy no-referrer
+        X-Frame-Options DENY
+    }
+}
