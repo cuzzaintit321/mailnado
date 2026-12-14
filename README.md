@@ -139,3 +139,7 @@ An optional SQS consumer (`docker compose --profile events up -d --build`) proce
 ### Sign-in protection
 
 A persistent workspace-wide limit blocks password attempts after ten failures within a 15-minute window. This is a private-workspace safeguard, not a replacement for external rate limiting or MFA; a malicious client could temporarily lock out the administrator if the interface is exposed.
+
+## Release acceptance
+
+See [commercial release acceptance checklist](RELEASE.md) for the outstanding implementation and verification gates.
