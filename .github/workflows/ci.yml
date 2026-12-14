@@ -12,3 +12,40 @@ jobs:
       - run: python -m unittest discover -s tests -v
       - run: bash -n setup.sh
       - run: python -m py_compile scripts/smoke_private.py scripts/bootstrap_private.py scripts/provision_workspace.py scripts/provision_reviewed.py scripts/restore_drill.py scripts/rotate_admin.py scripts/invite_owner.py owner_accounts.py release_gate.py
+
+  image-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Docker image (no deployment)
+        run: docker build --tag mailnado-ci:${{ github.sha }} .
+      - name: Start private loopback-only instance
+        run: |
+          docker run -d --name mailnado-ci --publish 127.0.0.1:18095:8000 \
+            --env SECRET_KEY=ci-test-only-nonproduction-signed-session-key-0001 \
+            --env ADMIN_PASSWORD_HASH=scrypt:placeholder \
+            --env MAILNADO_DEPLOYMENT_MODE=private \
+            --env LIVE_QUEUE_ENABLED=0 --env LIVE_PILOT_ENABLED=0 \
+            --env PUBLIC_FORMS_ENABLED=0 --env OWNER_ACTIVATION_ENABLED=0 \
+            mailnado-ci:${{ github.sha }}
+      - name: Verify HTTP health on runner
+        run: |
+          python3 - <<'PY'
+          import json,time,urllib.request
+          for n in range(35):
+              try:
+                  with urllib.request.urlopen('http://127.0.0.1:18095/healthz', timeout=2) as response:
+                      assert response.status==200
+                      assert json.load(response)=={"status":"ok"}
+                  break
+              except Exception:
+                  if n==34: raise
+                  time.sleep(1)
+          print("Private Docker health smoke test passed")
+          PY
+      - name: Remove test container
+        if: always()
+        run: docker rm -f mailnado-ci || true

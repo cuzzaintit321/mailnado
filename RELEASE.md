@@ -21,4 +21,6 @@ Local CI includes a two-process negative test proving that an administrator sess
 - Hosting: externally reachable TLS, least privilege, verified domain authentication, verified backup restoration and uptime/error alerts.
 - Security: external security testing, abuse protection review and documented incident-response plan.
 
+CI also builds the Docker image and performs a private loopback `/healthz` smoke test. A successful build and health check do not certify production security, multi-tenant authorization or provider delivery.
+
 Passing unit tests alone is not a production readiness determination.

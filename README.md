@@ -309,6 +309,10 @@ The authenticated workspace owner can request a fresh provider read through `POS
 
 An operator may run `python scripts/invite_owner.py --db /secure/isolated/mailnado.db --email owner@example.com` on a **stopped/private workspace database**. This generates a single-use, SHA-256-hashed invitation expiring after 24 hours. The token is shown only once; the operator must transfer it securely. With an approved HTTPS instance and `OWNER_ACTIVATION_ENABLED=1`, the customer chooses their own password at `/activate-owner/<token>`, then signs in with their owner email. Once activated, the legacy environment bootstrap password **cannot sign in**, and old bootstrap sessions are denied. The owner can change their password at `/owner-security`, revoking all owner sessions. This is **not** open signup, automated invitation delivery, customer-email recovery, independent tenant verification or production-ready identity. The instance remains off unless explicitly deployed.
 
+## Docker image smoke testing in CI
+
+GitHub Actions now builds the actual Dockerfile and starts a **loopback-only, temporary, sending-disabled** instance on the GitHub runner. It checks `/healthz` and removes the test container. This verifies packaging and a basic boot path in addition to Python unit tests; it does **not** deploy MailNado on `yeet`, prove production HTTPS, authenticate customers, or exercise real AWS/Stripe integrations.
+
 ## Release preflight
 
 Run `python release_gate.py` (or `python release_gate.py --json`) to see blocking deployment configuration checks and external acceptance requirements. This offline tool is **intentionally incapable of certifying a production launch**: SES/SQS, public unsubscribe, tenant isolation, billing entitlement and security acceptance require separate end-to-end evidence. The isolated private Compose file explicitly forces live bulk sending, public forms, AI API requests and simulation workers off even if a stale environment file contains enabled flags.
