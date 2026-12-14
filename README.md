@@ -1,1 +1,34 @@
-# mailnado
+# MailNado
+
+Self-hosted email marketing workspace prototype. Intended for local evaluation, not for public signup or sending bulk email.
+
+## Features
+
+- Responsive dark dashboard
+- Single administrator login with password hash and CSRF checks
+- Add/delete contacts, UTF-8 CSV import (email,name)
+- Draft campaigns and store planned dates
+- SQLite persistent Docker volume
+- No outgoing email functionality, intentionally
+
+## Install on Yeet
+
+1. Clone this repository to your Docker host.
+2. Run bash setup.sh and enter an admin password of 12+ characters.
+3. From your workstation, forward the local-only port: ssh -L 8095:127.0.0.1:8095 yeet
+4. Open http://localhost:8095 on your workstation.
+
+Requires Docker Compose and OpenSSL. Port 8095 is loopback-only on the host.
+
+## Important limitations
+
+This is a single-admin prototype, NOT a production SaaS. There is no sending, background schedule runner, unsubscribe processing, verified sender system, consent or bounce handling, deliverability monitoring, multi-tenancy, billing or analytics. Saved campaign dates are for display only.
+
+Never commit the .env or customer data. Before public deployment add TLS, rate limiting, audit logging, backups, MFA, compliance and security review.
+
+## Next steps
+
+- Consent records and unsubscribe/suppression lists
+- Campaign templates and preview
+- Amazon SES integration with anti-abuse controls
+- Organization accounts, billing, analytics

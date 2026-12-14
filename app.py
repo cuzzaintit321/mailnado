@@ -1,0 +1,162 @@
+import os, sqlite3, csv, io, secrets, re
+from flask import Flask, request, redirect, render_template_string, session, abort
+from werkzeug.security import check_password_hash
+
+app = Flask(__name__)
+app.secret_key = os.environ["SECRET_KEY"]
+app.config.update(MAX_CONTENT_LENGTH=2 * 1024 * 1024, SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Strict", SESSION_COOKIE_SECURE=os.getenv("COOKIE_SECURE") == "1")
+DB = os.getenv("DB_PATH", "mailnado.db")
+
+def db():
+    connection = sqlite3.connect(DB)
+    connection.row_factory = sqlite3.Row
+    return connection
+
+with db() as connection:
+    connection.executescript("""
+    CREATE TABLE IF NOT EXISTS contacts (
+        id INTEGER PRIMARY KEY, email TEXT NOT NULL UNIQUE, name TEXT NOT NULL DEFAULT ''
+    );
+    CREATE TABLE IF NOT EXISTS campaigns (
+        id INTEGER PRIMARY KEY, subject TEXT NOT NULL, body TEXT NOT NULL,
+        scheduled TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'draft'
+    );
+    """)
+
+@app.before_request
+def guard():
+    session.setdefault("csrf", secrets.token_hex(32))
+    if request.endpoint != "login" and not session.get("auth"):
+        return redirect("/login")
+    if request.method == "POST" and not secrets.compare_digest(
+        request.form.get("csrf", ""), session.get("csrf", "")
+    ):
+        abort(403)
+
+@app.after_request
+def headers(response):
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "same-origin"
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
+@app.route("/login", methods=["GET", "POST"])
+def login():
+    if request.method == "POST":
+        if check_password_hash(os.environ["ADMIN_PASSWORD_HASH"], request.form.get("password", "")):
+            session.clear()
+            session.update(auth=True, csrf=secrets.token_hex(32))
+            return redirect("/")
+    return render_template_string(LOGIN)
+
+@app.post("/logout")
+def logout():
+    session.clear()
+    return redirect("/login")
+
+@app.route("/")
+def home():
+    with db() as connection:
+        contacts = connection.execute("SELECT * FROM contacts ORDER BY id DESC LIMIT 500").fetchall()
+        campaigns = connection.execute("SELECT * FROM campaigns ORDER BY id DESC LIMIT 100").fetchall()
+        total = connection.execute("SELECT COUNT(*) FROM contacts").fetchone()[0]
+        total_campaigns = connection.execute("SELECT COUNT(*) FROM campaigns").fetchone()[0]
+    return render_template_string(PAGE, contacts=contacts, campaigns=campaigns,
+                                  contact_count=total, campaign_count=total_campaigns)
+
+@app.post("/contacts")
+def add_contact():
+    email = request.form.get("email", "").strip().lower()
+    name = request.form.get("name", "").strip()[:200]
+    if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email) or len(email) > 254:
+        abort(400, "Valid email required")
+    with db() as connection:
+        connection.execute("INSERT OR IGNORE INTO contacts(email, name) VALUES(?,?)", (email, name))
+    return redirect("/")
+
+@app.post("/contacts/import")
+def import_contacts():
+    upload = request.files.get("csv")
+    if upload is None:
+        abort(400, "CSV required")
+    try:
+        contents = upload.read().decode("utf-8-sig")
+        reader = csv.DictReader(io.StringIO(contents))
+        if not reader.fieldnames or "email" not in reader.fieldnames:
+            abort(400, "CSV requires an email header")
+        with db() as connection:
+            for number, row in enumerate(reader):
+                if number >= 10000:
+                    abort(400, "Maximum 10,000 rows per import")
+                email = (row.get("email") or "").strip().lower()
+                name = (row.get("name") or "").strip()[:200]
+                if len(email) <= 254 and re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
+                    connection.execute("INSERT OR IGNORE INTO contacts(email, name) VALUES(?,?)", (email, name))
+    except UnicodeDecodeError:
+        abort(400, "CSV must be UTF-8")
+    return redirect("/")
+
+@app.post("/contacts/<int:contact_id>/delete")
+def delete_contact(contact_id):
+    with db() as connection:
+        connection.execute("DELETE FROM contacts WHERE id=?", (contact_id,))
+    return redirect("/")
+
+@app.post("/campaigns")
+def add_campaign():
+    subject = request.form.get("subject", "").strip()
+    body = request.form.get("body", "").strip()
+    if not subject or not body or len(subject) > 200 or len(body) > 50000:
+        abort(400, "Subject and body required; size limits apply")
+    scheduled = request.form.get("scheduled", "")[:30]
+    with db() as connection:
+        connection.execute(
+            "INSERT INTO campaigns(subject, body, scheduled) VALUES(?,?,?)",
+            (subject, body, scheduled)
+        )
+    return redirect("/")
+
+STYLE = """
+<style>
+:root {color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#0b1020;color:#e6ecff;font:15px/1.6 system-ui,-apple-system,sans-serif}
+a{color:#89b5ff}header{background:#111b31;border-bottom:1px solid #25334a;padding:22px max(5%,calc((100% - 1150px)/2))}
+header h1{margin:0;font-size:28px;letter-spacing:-1px}header h1 span{color:#49ddc3}header p{margin:0;color:#98abc5}
+main{max-width:1150px;margin:auto;padding:28px 22px 80px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+section{background:#151e32;border:1px solid #29354d;border-radius:16px;padding:23px;margin:0 0 18px}
+h2{font-size:19px;margin:0 0 12px}h3{font-size:16px;margin:0}p.muted,small{color:#99a8c1}
+.stat{font-size:36px;font-weight:750;color:#55dec6}input,textarea,button{font:inherit;border-radius:9px;padding:11px 12px}
+input,textarea{background:#0e1526;color:#fff;border:1px solid #3c4b66;max-width:100%}
+textarea{width:100%;min-height:155px;resize:vertical}button{border:0;background:#4a7efd;color:#fff;cursor:pointer;font-weight:650}
+button:hover{background:#6896ff}button.danger{background:#382c3a;color:#ffb3b3}
+form{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:12px 0}
+form.stack{display:block}form.stack input,form.stack textarea{display:block;width:100%;margin:8px 0}
+table{border-collapse:collapse;width:100%}td,th{padding:10px 8px;text-align:left;border-bottom:1px solid #2b3851;word-break:break-word}
+table form{margin:0}.pill{background:#19382e;color:#7de8be;padding:5px 10px;border-radius:50px;font-size:12px}
+.notice{border-left:3px solid #55dec6;padding:12px 16px;background:#10283a;border-radius:4px;margin-bottom:20px}
+.campaign{border-top:1px solid #324158;padding:12px 0;white-space:pre-wrap}
+@media(max-width:760px){.grid{grid-template-columns:1fr}header{padding:20px}}
+</style>
+"""
+
+LOGIN = """<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Login · MailNado</title>""" + STYLE + """</head><body><header><h1>Mail<span>Nado</span></h1><p>Email marketing, without the storm.</p></header><main style="max-width:490px"><section><h2>Administrator sign in</h2><form class="stack" method="post"><input type="hidden" name="csrf" value="{{session.csrf}}"><label for="password">Password</label><input id="password" type="password" name="password" autocomplete="current-password" required><button type="submit">Sign in</button></form><p class="muted">Private local prototype. No outgoing emails are enabled.</p></section></main></body></html>"""
+
+PAGE = """<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dashboard · MailNado</title>""" + STYLE + """</head><body>
+<header><h1>Mail<span>Nado</span></h1><p>Campaigns, contacts and smarter communication.</p></header>
+<main><div class="notice"><strong>Sandbox mode:</strong> Nothing sends email. A scheduled date is stored as a draft note only. Do not expose this prototype to the public internet.</div>
+<div class="grid"><section><h2>Contacts</h2><div class="stat">{{contact_count}}</div><p class="muted">Saved email addresses</p></section><section><h2>Campaigns</h2><div class="stat">{{campaign_count}}</div><p class="muted">Saved campaign drafts</p></section></div>
+<div class="grid"><section><h2>Add a contact</h2><p class="muted">Add only addresses you have permission to contact.</p>
+<form method="post" action="/contacts"><input type="hidden" name="csrf" value="{{session.csrf}}"><input type="email" name="email" required placeholder="Email address"><input name="name" placeholder="Name"><button>Add</button></form>
+<h2>Import contacts</h2><p class="muted">CSV columns: email,name · UTF-8 · max 2 MB or 10,000 rows.</p>
+<form method="post" action="/contacts/import" enctype="multipart/form-data"><input type="hidden" name="csrf" value="{{session.csrf}}"><input type="file" name="csv" accept=".csv,text/csv" required><button>Import CSV</button></form>
+</section><section><h2>New campaign</h2><form class="stack" method="post" action="/campaigns">
+<input type="hidden" name="csrf" value="{{session.csrf}}"><label for="subject">Subject</label><input id="subject" name="subject" required maxlength="200" placeholder="Your subject line">
+<label for="scheduled">Planned time (optional)</label><input id="scheduled" type="datetime-local" name="scheduled">
+<label for="body">Message</label><textarea id="body" name="body" maxlength="50000" required placeholder="Write your newsletter..."></textarea>
+<button>Save draft</button></form></section></div>
+<section><h2>Contacts <small>(latest 500)</small></h2><div style="overflow-x:auto"><table><thead><tr><th>Email</th><th>Name</th><th></th></tr></thead><tbody>
+{% for c in contacts %}<tr><td>{{c.email}}</td><td>{{c.name}}</td><td><form method="post" action="/contacts/{{c.id}}/delete"><input type="hidden" name="csrf" value="{{session.csrf}}"><button class="danger" aria-label="Delete {{c.email}}">Delete</button></form></td></tr>{% else %}<tr><td colspan="3">No contacts yet.</td></tr>{% endfor %}
+</tbody></table></div></section>
+<section><h2>Saved campaigns</h2>{% for c in campaigns %}<div class="campaign"><h3>{{c.subject}}</h3><span class="pill">{{c.status}}</span> <small>{% if c.scheduled %}Planned: {{c.scheduled}}{% else %}Unscheduled{% endif %}</small><p>{{c.body}}</p></div>{% else %}<p class="muted">No campaigns yet. Create your first draft above.</p>{% endfor %}</section>
+<form method="post" action="/logout"><input type="hidden" name="csrf" value="{{session.csrf}}"><button class="danger">Sign out</button></form>
+</main></body></html>"""
