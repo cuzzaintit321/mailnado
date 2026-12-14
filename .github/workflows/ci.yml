@@ -34,6 +34,26 @@ jobs:
           trap 'rm -f .env.production' EXIT
           docker compose --env-file .env.production.example -f compose.production.yaml config --quiet
           docker compose --profile backup --env-file .env.production.example -f compose.production.yaml config --quiet
+          docker compose --profile backup --profile live-sending --profile provider-events --env-file .env.production.example -f compose.production.yaml config --quiet
+      - name: Verify disabled-by-default production mail service profiles
+        run: |
+          python3 - <<'PY'
+          import json,subprocess
+          command=["docker","compose","--profile","backup","--profile","live-sending",
+                   "--profile","provider-events","--env-file",".env.production.example",
+                   "-f","compose.production.yaml","config","--format","json"]
+          config=json.loads(subprocess.check_output(command,text=True))
+          services=config["services"]
+          assert services["mailnado"]["environment"]["LIVE_QUEUE_ENABLED"] in ("0",0)
+          assert services["live-queue-worker"]["environment"]["LIVE_QUEUE_ENABLED"] in ("0",0)
+          assert "live-sending" in services["live-queue-worker"]["profiles"]
+          assert "provider-events" in services["ses-event-worker"]["profiles"]
+          assert "backup" in services["backup-drill"]["profiles"]
+          for name in ("live-queue-worker","ses-event-worker"):
+              assert services[name]["read_only"] is True
+              assert "ALL" in services[name]["cap_drop"]
+          print("Live sending and provider workers are opt-in; safe defaults verified")
+          PY
       - name: Start the actual production Compose application and verify health
         run: |
           cp .env.production.example .env.production
