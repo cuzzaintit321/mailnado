@@ -3,6 +3,8 @@ import pathlib
 import stat
 import tempfile
 import unittest
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
 from scripts.provision_workspace import provision,validate
 
 class ProvisionTests(unittest.TestCase):
@@ -28,6 +30,40 @@ class ProvisionTests(unittest.TestCase):
             provision("alpha-team",18097,"long-test-password",d)
             with self.assertRaises(FileExistsError):provision("alpha-team",18098,"long-test-password",d)
             with self.assertRaises(ValueError):provision("beta-team",18097,"long-test-password",d)
+    def test_concurrent_creators_cannot_share_loopback_port(self):
+        with tempfile.TemporaryDirectory() as d:
+            ready=Barrier(2)
+            def create(slug):
+                ready.wait(timeout=5)
+                try:
+                    provision(slug,18102,"long-test-password-1234",d)
+                    return "created"
+                except ValueError:
+                    return "port-collision"
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                results=list(pool.map(create,("alpha-team","beta-team")))
+            self.assertEqual(sorted(results),["created","port-collision"])
+            self.assertEqual(sum((path/"compose.yaml").exists()
+                for path in pathlib.Path(d).iterdir() if path.is_dir()),1)
+
+    def test_symlinked_workspace_parent_is_refused_without_modification(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=pathlib.Path(d)
+            real=root/"real-parent"
+            real.mkdir(mode=0o700)
+            link=root/"workspace-link"
+            link.symlink_to(real,target_is_directory=True)
+            with self.assertRaises(ValueError):
+                provision("alpha-team",18103,"long-test-password-1234",link)
+            self.assertEqual(list(real.iterdir()),[])
+
+    def test_publicly_accessible_workspace_parent_is_rejected(self):
+        with tempfile.TemporaryDirectory() as d:
+            parent=pathlib.Path(d)/"shared"
+            parent.mkdir(mode=0o755)
+            with self.assertRaises(ValueError):
+                provision("alpha-team",18104,"long-test-password-1234",parent)
+            self.assertFalse((parent/"alpha-team").exists())
     def test_slug_and_port_validation(self):
         with tempfile.TemporaryDirectory() as d:
             for slug in ("../escape","A-Team","ab","a--../b","-start"):
