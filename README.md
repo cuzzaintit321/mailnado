@@ -64,7 +64,7 @@ After manually opting into the non-production automation simulation profile with
 
 ## Operator API integrations
 
-Authenticated `/integrations` now issues revocable, SHA-256-hashed API tokens with explicit scopes for read-only contacts, read-only campaigns or idempotent suppression. `GET /api/v1/contacts`, `GET /api/v1/campaigns` and `POST /api/v1/suppressions` require Bearer tokens and have a database-backed 60-requests/minute/key limit. There is **no API capability to opt anyone in, override suppressions, create campaigns or send email**. Use only behind HTTPS and with appropriately scoped keys. This is not a full CRM/ecommerce integration or OAuth provider.
+Authenticated `/integrations` now issues revocable, SHA-256-hashed API tokens with explicit scopes for read-only contacts, read-only campaigns idempotent suppression or controlled tag updates. `GET /api/v1/contacts`, `GET /api/v1/campaigns` and `POST /api/v1/suppressions` require Bearer tokens and have a database-backed 60-requests/minute/key limit. There is **no API capability to opt anyone in, override suppressions, create campaigns or send email**. Use only behind HTTPS and with appropriately scoped keys. This is not a full CRM/ecommerce integration or OAuth provider.
 
 ## Audit logging and expanded workspace exports
 

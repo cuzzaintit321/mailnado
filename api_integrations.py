@@ -11,7 +11,7 @@ from functools import wraps
 from flask import abort, g, jsonify, redirect, render_template_string, request, make_response
 from werkzeug.exceptions import HTTPException
 
-SCOPES=("contacts:read","contacts:suppress","campaigns:read")
+SCOPES=("contacts:read","contacts:suppress","contacts:tag","campaigns:read")
 TOKEN=re.compile(r"^mn_[A-Za-z0-9_-]{40,100}$")
 EMAIL=re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
@@ -100,7 +100,8 @@ def register_api(app,db):
         </p>{% else %}<p>No API keys yet.</p>{% endfor %}</section>
         <p>Documented endpoints: <code>GET /api/v1/contacts</code>,
         <code>GET /api/v1/campaigns</code>, and
-        <code>POST /api/v1/suppressions</code>.
+        <code>POST /api/v1/suppressions</code>, <code>POST /api/v1/contacts/&lt;id&gt;/tags</code>,
+        and <code>DELETE /api/v1/contacts/&lt;id&gt;/tags/&lt;tag&gt;</code>.
         Authenticate with an <code>Authorization: Bearer</code> header over HTTPS.
         Strict 60 requests/minute/key limit. Never place tokens in URLs.</p>""",keys=keys,scopes=SCOPES)
 
@@ -163,3 +164,41 @@ def register_api(app,db):
             c.execute("INSERT OR IGNORE INTO suppressions(email) VALUES(?)",(email,))
             c.execute("UPDATE contacts SET consent='unsubscribed' WHERE email=?",(email,))
         return jsonify({"status":"suppressed"})
+
+    @app.post("/api/v1/contacts/<int:contact_id>/tags")
+    @protected(db,"contacts:tag")
+    def api_add_tag(contact_id):
+        if not request.is_json:abort(415)
+        data=request.get_json(silent=True)
+        if not isinstance(data,dict) or set(data)!={"tag"}:abort(400)
+        tag=data["tag"]
+        if not isinstance(tag,str):abort(400)
+        tag=tag.strip().lower()
+        from contact_profiles import TAG
+        if not TAG.fullmatch(tag):abort(400)
+        with db() as c:
+            c.execute("BEGIN IMMEDIATE")
+            if not c.execute("SELECT 1 FROM contacts WHERE id=?",(contact_id,)).fetchone():
+                abort(404)
+            # Max 30 tags per contact; duplicates are idempotent.
+            if not c.execute("SELECT 1 FROM contact_tags WHERE contact_id=? AND tag=?",
+                             (contact_id,tag)).fetchone():
+                if c.execute("SELECT COUNT(*) FROM contact_tags WHERE contact_id=?",
+                             (contact_id,)).fetchone()[0]>=30:abort(409)
+                c.execute("INSERT INTO contact_tags(contact_id,tag) VALUES(?,?)",
+                          (contact_id,tag))
+        return jsonify({"status":"tagged","tag":tag})
+
+    @app.delete("/api/v1/contacts/<int:contact_id>/tags/<tag>")
+    @protected(db,"contacts:tag")
+    def api_remove_tag(contact_id,tag):
+        from contact_profiles import TAG
+        tag=tag.strip().lower()
+        if not TAG.fullmatch(tag):abort(400)
+        with db() as c:
+            c.execute("BEGIN IMMEDIATE")
+            if not c.execute("SELECT 1 FROM contacts WHERE id=?",(contact_id,)).fetchone():
+                abort(404)
+            c.execute("DELETE FROM contact_tags WHERE contact_id=? AND tag=?",
+                      (contact_id,tag))
+        return jsonify({"status":"untagged","tag":tag})
