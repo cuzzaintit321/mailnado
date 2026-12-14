@@ -2,7 +2,7 @@ import pathlib
 import sqlite3
 import tempfile
 import unittest
-from scripts.provision_reviewed import provision_reviewed
+from scripts.provision_reviewed import provision_reviewed, recover_interrupted_claim
 
 class ReviewedProvisionTests(unittest.TestCase):
     def setUp(self):
@@ -58,4 +58,44 @@ class ReviewedProvisionTests(unittest.TestCase):
         with self.assertRaises(FileExistsError):
             provision_reviewed(self.intake,3,"approved-team",18097,
                                "secure-temporary-admin-123",self.out)
+        self.assertEqual(self.state(3),"reviewed")
+
+    def test_recover_interrupted_claim_only_without_directory(self):
+        with sqlite3.connect(self.intake) as c:
+            c.execute("UPDATE workspace_requests SET status='provisioning' WHERE id=3")
+        self.assertTrue(recover_interrupted_claim(self.intake,3,"approved-team",self.out))
+        self.assertEqual(self.state(3),"reviewed")
+        with self.assertRaises(PermissionError):
+            recover_interrupted_claim(self.intake,3,"approved-team",self.out)
+
+    def test_recovery_refuses_directory_or_symlink(self):
+        self.out.mkdir()
+        with sqlite3.connect(self.intake) as c:
+            c.execute("UPDATE workspace_requests SET status='provisioning' WHERE id=3")
+        (self.out/"approved-team").mkdir()
+        with self.assertRaises(FileExistsError):
+            recover_interrupted_claim(self.intake,3,"approved-team",self.out)
+        self.assertEqual(self.state(3),"provisioning")
+        (self.out/"approved-team").rmdir()
+        (self.out/"approved-team").symlink_to(self.intake)
+        with self.assertRaises(FileExistsError):
+            recover_interrupted_claim(self.intake,3,"approved-team",self.out)
+        self.assertEqual(self.state(3),"provisioning")
+
+    def test_recovery_rejects_wrong_request_and_unverified(self):
+        with sqlite3.connect(self.intake) as c:
+            c.execute("UPDATE workspace_requests SET status='provisioning' WHERE id=1")
+        with self.assertRaises(PermissionError):
+            recover_interrupted_claim(self.intake,1,"unverified-team",self.out)
+        with self.assertRaises(PermissionError):
+            recover_interrupted_claim(self.intake,2,"pending-team",self.out)
+        with self.assertRaises(ValueError):
+            recover_interrupted_claim(self.intake,3,"../escape",self.out)
+
+    def test_provisioning_rejects_symlinked_intake_db(self):
+        linked=self.root/"linked-intake.db"
+        linked.symlink_to(self.intake)
+        with self.assertRaises(ValueError):
+            provision_reviewed(linked,3,"approved-team",18097,
+                "secure-temporary-admin-123",self.out)
         self.assertEqual(self.state(3),"reviewed")
