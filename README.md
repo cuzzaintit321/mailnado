@@ -54,3 +54,7 @@ Optional single-recipient test delivery: set SES_TEST_ENABLED=1, SES_FROM, SES_T
 ## Email designer
 
 Drafts support saved brand names and accent colors, sandboxed HTML previews and copyable HTML source. This is a branded newsletter layout, not a drag-and-drop editor or live delivery template.
+
+## Optional automatic simulation worker
+
+Run `docker compose --profile simulation up -d --build` to enable automatic dry runs. Planned dates are UTC. Each due draft is simulated once for all eligible contacts; no live emails are sent. The worker also processes queued simulations every 30 seconds. Audience-specific scheduled delivery and rescheduling are not implemented.

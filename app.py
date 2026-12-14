@@ -234,7 +234,7 @@ LOGIN = """<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name
 
 PAGE = """<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dashboard · MailNado</title>""" + STYLE + """</head><body>
 <header><h1>Mail<span>Nado</span></h1><p>Campaigns, contacts and smarter communication.</p></header>
-<main><div class="notice"><strong>Sandbox mode:</strong> Nothing sends email. A scheduled date is stored as a draft note only. Do not expose this prototype to the public internet.</div>
+<main><div class="notice"><strong>Sandbox mode:</strong> Nothing sends email. Dates are UTC; the optional simulation worker processes due drafts. Do not expose this prototype to the public internet.</div>
 <div class="grid"><section><h2>Contacts</h2><div class="stat">{{contact_count}}</div><p class="muted">Saved email addresses · {{eligible}} eligible by recorded consent</p></section><section><h2>Campaigns</h2><div class="stat">{{campaign_count}}</div><p class="muted">Saved campaign drafts · <a href="/audiences">Manage audiences</a> · <a href="/delivery">Delivery simulations</a> · <a href="/delivery/test">SES test</a></p></section></div>
 <div class="grid"><section><h2>Add a contact</h2><p class="muted">Add only addresses you have permission to contact.</p>
 <form method="post" action="/contacts"><input type="hidden" name="csrf" value="{{session.csrf}}"><input type="email" name="email" required placeholder="Email address"><input name="name" placeholder="Name"><button>Add</button></form>
@@ -242,7 +242,7 @@ PAGE = """<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name=
 <form method="post" action="/contacts/import" enctype="multipart/form-data"><input type="hidden" name="csrf" value="{{session.csrf}}"><input type="file" name="csv" accept=".csv,text/csv" required><button>Import CSV</button></form>
 </section><section><h2>New campaign</h2><form class="stack" method="post" action="/campaigns">
 <input type="hidden" name="csrf" value="{{session.csrf}}"><label for="subject">Subject</label><input id="subject" name="subject" required maxlength="200" placeholder="Your subject line">
-<label for="scheduled">Planned time (optional)</label><input id="scheduled" type="datetime-local" name="scheduled">
+<label for="scheduled">Planned UTC time (optional)</label><input id="scheduled" type="datetime-local" name="scheduled">
 <label for="body">Message</label><textarea id="body" name="body" maxlength="50000" required placeholder="Write your newsletter..."></textarea>
 <button>Save draft</button></form></section></div>
 <section><h2>Contacts <small>(latest 500)</small></h2><div style="overflow-x:auto"><table><thead><tr><th>Email</th><th>Name</th><th>Consent</th><th></th></tr></thead><tbody>
