@@ -14,12 +14,12 @@ class BlockEditorTests(unittest.TestCase):
             c.execute("DELETE FROM email_blocks WHERE campaign_id=?",(self.cid,))
             c.execute("DELETE FROM email_block_themes WHERE campaign_id=?",(self.cid,))
             c.execute("DELETE FROM campaigns WHERE id=?",(self.cid,))
-    def post(self,url,**fields):
-        return self.client.post(url,data={"csrf":self.csrf,**fields})
+    def post(self,path,**fields):
+        return self.client.post(path,data={"csrf":self.csrf,**fields})
     def test_safe_html_and_urls(self):
         self.assertFalse(valid_url("javascript:alert(1)"))
         self.assertFalse(valid_url("http://example.com"))
-        self.assertFalse(valid_url("https://a.example.com/\\nInjected"))
+        self.assertFalse(valid_url("https://a.example.com/\nInjected"))
         self.assertTrue(valid_url("https://example.com/path"))
         with self.assertRaises(ValueError):valid_block("button","Click","http://test.com")
         doc=render_blocks([{"kind":"heading","text":"<script>alert(1)</script>","url":""},
