@@ -80,7 +80,7 @@ class QueuePreflightTests(unittest.TestCase):
             {"Effect":"Allow","Principal":{"Service":"sns.amazonaws.com"},
              "Action":"sqs:SendMessage","Resource":QUEUE_ARN,
              "Condition":{"ArnEquals":{"aws:SourceArn":TOPIC},
-                          "StringEquals":{"aws:SourceAccount":"123456789012"}}}
+                          "StringEquals":{"aws:SourceAccount":"999999999999"}}}
         ):
             with self.subTest(unsafe=unsafe):
                 attrs=attributes()
@@ -89,6 +89,14 @@ class QueuePreflightTests(unittest.TestCase):
                 attrs["Policy"]=json.dumps(policy)
                 with self.assertRaises(ValueError):
                     check_queue(self.client(attrs),QUEUE,TOPIC)
+
+    def test_exact_additional_source_account_condition_is_accepted(self):
+        attrs=attributes()
+        policy=json.loads(attrs["Policy"])
+        policy["Statement"][0]["Condition"]["StringEquals"]={
+            "aws:SourceAccount":"123456789012"}
+        attrs["Policy"]=json.dumps(policy)
+        self.assertTrue(check_queue(self.client(attrs),QUEUE,TOPIC)["publisher_restricted_to_topic"])
 
     def test_unrelated_non_send_permissions_do_not_bypass_required_sns_allow(self):
         attrs=attributes()
