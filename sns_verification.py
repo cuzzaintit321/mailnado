@@ -18,7 +18,7 @@ from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import padding, rsa
 
 _TOPIC = re.compile(r"^arn:aws(-us-gov|-cn)?:sns:([a-z0-9-]+):[0-9]{12}:[a-zA-Z0-9_-]{1,256}$")
-_PEM_PATH = re.compile(r"^/SimpleNotificationService-[a-zA-Z0-9]+\\.pem$")
+_PEM_PATH = re.compile(r"^/SimpleNotificationService-[a-zA-Z0-9]+\.pem$")
 
 def _canonical(notification):
     if notification.get("Type") != "Notification":
