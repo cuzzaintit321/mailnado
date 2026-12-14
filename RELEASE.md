@@ -11,6 +11,8 @@ The README development-preview notice stays until the following are implemented 
 
 Use `python release_gate.py --json` for a machine-readable local configuration assessment. The tool deliberately never returns `commercial_release_ready: true`; manual evidence is required to clear the gates below.
 
+Production-mode application authorization now rejects environment bootstrap-password logins and previously issued bootstrap sessions, requiring an activated owner or authorized team account for authenticated use. This is a local authentication safeguard, not a complete multi-tenant identity system; owner provisioning and recovery still require independent operational verification.
+
 Local CI includes a two-process negative test proving that an administrator session cookie from one differently keyed private instance does not authenticate to another and its contacts do not appear in the second SQLite database. This **does not** establish production network or multi-tenant isolation.
 
 ### Live staging preflight
