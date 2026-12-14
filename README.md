@@ -38,9 +38,9 @@ The responsive dark dashboard now includes a workspace overview, four real SQLit
 
 See [the honest feature comparison](ICONTACT_PARITY.md) for implemented, partial and missing capabilities. MailNado is **not** yet feature-equivalent to iContact, and the public commercial release remains gated.
 
-## A/B subject-line experiments
+## A/B subject-line testing
 
-An authenticated `/experiments` screen supports saving a subject B for a campaign before queue preparation. An immutable, deterministic A/B assignment is recorded for each consented queued recipient, and the queue sends the assigned subject on an explicitly approved SES send. Reporting shows assigned, accepted, delivered and adverse-event counts, **not statistically proven winners**; open/click evidence can be imported separately, but automated measurement and statistical winner selection are not implemented. This has only been verified in automated tests, not real SES experiments.
+An authenticated `/experiments` screen supports saving a subject B for a campaign before queue preparation. An immutable, deterministic A/B assignment is recorded for each consented queued recipient, and the queue sends the assigned subject on an explicitly approved SES send. Reporting shows assigned, accepted, delivered and adverse-event counts, **not statistically proven winners**; open/click evidence can be imported separately, but automated measurement and statistical winner selection are not implemented. This has only been verified in automated tests, not live SES A/B tests.
 
 ## Contact personalization
 
