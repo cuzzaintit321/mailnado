@@ -15,6 +15,16 @@ Production-mode application authorization now rejects environment bootstrap-pass
 
 Local CI includes a two-process negative test proving that an administrator session cookie from one differently keyed private instance does not authenticate to another and its contacts do not appear in the second SQLite database. This **does not** establish production network or multi-tenant isolation.
 
+### Operator-initiated encrypted off-host backup drill
+
+The repository includes `scripts/s3_backup_drill.py` to create a consistent SQLite snapshot, require an S3 bucket with versioning enabled, upload with explicit AWS KMS encryption, inspect uploaded metadata, and download the exact object version to an isolated temporary directory for SHA-256 and SQLite integrity checks. It requires `--confirm-upload`. Example usage on an authorized operator host:
+
+```bash
+python3 scripts/s3_backup_drill.py --db /path/to/mailnado.db --bucket YOUR_VERSIONED_BUCKET --prefix mailnado/workspace --kms-key YOUR_KMS_KEY_ARN --confirm-upload
+```
+
+This code has a mocked-S3 automated test suite; it has **not** run against an actual user's bucket and is not proof of configured backup schedules, AWS IAM least privilege, disaster-recovery time objectives, retention, or a full production restoration. The real off-host backup acceptance gate remains unchecked until those independent results exist.
+
 ### Live staging preflight
 
 On an authorized staging host, `python scripts/staging_probe.py --json` performs read-only HTTPS, SES verified-domain/DKIM/account-permission and Stripe test-mode API checks. These are preliminary prerequisites only, not live delivery/billing/security acceptance. Do not run using a live Stripe secret key; the script intentionally requires a test-mode key and never prints credentials.
