@@ -317,6 +317,10 @@ GitHub Actions now builds the actual Dockerfile and starts a **loopback-only, te
 
 An activated private workspace owner can request email recovery at `/forgot-owner-password` only when `OWNER_RECOVERY_ENABLED=1`, a valid HTTPS `PUBLIC_BASE_URL`, `SES_FROM` and `AWS_REGION` are configured. Recovery requests are rate-limited, do not reveal whether an owner address exists, and send an SES link with a hashed, expiring, single-use token. Resetting the password rotates the owner's credential version and invalidates signed-in owner sessions. The 30-minute token cannot be reused. **Real SES, domain ownership and anti-abuse behavior still require live staging verification.** This is not open signup, a recovery mechanism for viewer accounts, or an independently security-audited SaaS identity service.
 
+## Login abuse isolation
+
+Sign-in now uses independent, SHA-256-keyed failure budgets for each email identity (and a separate legacy-bootstrap identity) rather than locking every workspace user after ten failures against one email. A larger 15-minute shared ceiling of 200 failures limits multi-identity stuffing; successful sign-in clears only the matching identity's counter. Stored throttle keys do not include plain email addresses. This reduces trivial cross-account denial of service, but is not a substitute for network-layer IP throttling, CAPTCHA, bot detection, independent security review or real staging load tests.
+
 ## Release preflight
 
 Run `python release_gate.py` (or `python release_gate.py --json`) to see blocking deployment configuration checks and external acceptance requirements. This offline tool is **intentionally incapable of certifying a production launch**: SES/SQS, public unsubscribe, tenant isolation, billing entitlement and security acceptance require separate end-to-end evidence. The isolated private Compose file explicitly forces live bulk sending, public forms, AI API requests and simulation workers off even if a stale environment file contains enabled flags.

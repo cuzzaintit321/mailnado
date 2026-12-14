@@ -94,17 +94,23 @@ with db() as c:
 def login():
     if request.method == "POST":
         now=int(time.time())
-        bucket="workspace"
+        # A per-identity budget stops one mistyped/viewer account from locking
+        # out every other owner and viewer. A much larger shared ceiling bounds
+        # credential stuffing across many invented identities.
+        from hashlib import sha256
+        email=request.form.get("email","").strip().lower()
+        identity=("email:"+sha256(email.encode("utf-8")).hexdigest()) if email else "bootstrap"
+        shared="login-global"
         with db() as c:
             c.execute("BEGIN IMMEDIATE")
             c.execute("DELETE FROM login_limits WHERE expires<=?",(now,))
-            row=c.execute("SELECT failures FROM login_limits WHERE bucket=?",(bucket,)).fetchone()
-            if row and row["failures"]>=10:
+            personal=c.execute("SELECT failures FROM login_limits WHERE bucket=?",(identity,)).fetchone()
+            total=c.execute("SELECT failures FROM login_limits WHERE bucket=?",(shared,)).fetchone()
+            if (personal and personal["failures"]>=10) or (total and total["failures"]>=200):
                 abort(429,"Too many sign-in attempts. Try again in 15 minutes.")
             from admin_mfa import verify
             from team_access import authenticate as authenticate_viewer
             from owner_accounts import authenticate as authenticate_owner,owner_active
-            email=request.form.get("email","").strip()
             password=request.form.get("password","")
             owner=(authenticate_owner(db,email,password) if email else None)
             viewer_id=(authenticate_viewer(db,email,password) if email and not owner else None)
@@ -112,9 +118,13 @@ def login():
                    not owner_active(db) and check_password_hash(os.environ["ADMIN_PASSWORD_HASH"],password))
             valid=valid and verify(request.form.get("totp", ""))
             if valid:
-                c.execute("DELETE FROM login_limits WHERE bucket=?",(bucket,))
+                c.execute("DELETE FROM login_limits WHERE bucket=?",(identity,))
+                # A successful login does not reset the shared abuse budget.
             else:
-                c.execute("INSERT INTO login_limits VALUES(?,1,?) ON CONFLICT(bucket) DO UPDATE SET failures=failures+1",(bucket,now+900))
+                for bucket in (identity,shared):
+                    c.execute("""INSERT INTO login_limits(bucket,failures,expires)
+                        VALUES(?,1,?) ON CONFLICT(bucket) DO UPDATE SET
+                        failures=login_limits.failures+1""",(bucket,now+900))
         if valid:
             session.clear()
             session.update(auth=True, csrf=secrets.token_hex(32))
