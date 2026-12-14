@@ -35,6 +35,7 @@ jobs:
           docker compose --env-file .env.production.example -f compose.production.yaml config --quiet
       - name: Start the actual production Compose application and verify health
         run: |
+          cp .env.production.example .env.production
           sed -i 's/^ADMIN_PASSWORD_HASH=.*/ADMIN_PASSWORD_HASH=scrypt:ci-placeholder/' .env.production
           docker compose --env-file .env.production -f compose.production.yaml up -d --build --no-deps mailnado
           docker compose --env-file .env.production -f compose.production.yaml ps
