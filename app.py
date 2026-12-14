@@ -55,6 +55,10 @@ def healthz():
 
 @app.before_request
 def guard():
+    # Evaluate Flask/Werkzeug trusted-host validation on EVERY request, even
+    # public and health endpoints. Untrusted Host must never bypass auth routing.
+    if app.config.get("TRUSTED_HOSTS"):
+        _ = request.host
     session.setdefault("csrf", secrets.token_hex(32))
     if request.endpoint in ("stripe_webhook", "static") or request.path == "/healthz" or request.path.startswith("/api/v1/"):
         return None
