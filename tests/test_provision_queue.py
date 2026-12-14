@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from scripts.provision_queue import run_once, slug_for, used_ports
+from scripts.provision_queue import run_once, slug_for, used_ports, watch
 
 class ProvisionQueueTests(unittest.TestCase):
     def setUp(self):
@@ -80,6 +80,37 @@ class ProvisionQueueTests(unittest.TestCase):
         self.assertEqual(slug_for("!@# Anything",2),"anything-2")
         self.assertEqual(slug_for("12345",3),"workspace-3")
         self.assertLessEqual(len(slug_for("Long "*80,12345)),40)
+    def test_explicit_watch_processes_reviewed_requests_once_per_pass(self):
+        events=[]
+        pauses=[]
+        cycles=watch(self.intake,self.parent,18100,18105,confirmed=True,
+                     cycles=3,interval_seconds=30,on_result=events.append,
+                     sleep=pauses.append)
+        self.assertEqual(cycles,3)
+        self.assertEqual(pauses,[30,30])
+        self.assertEqual(len(events),2)
+        self.assertTrue(all(e["status"]=="provisioned" for e in events))
+        self.assertEqual(self.statuses()[1],"provisioned")
+        self.assertEqual(self.statuses()[2],"provisioned")
+
+    def test_watch_refuses_implicit_mutation_and_invalid_period(self):
+        with self.assertRaises(PermissionError):
+            watch(self.intake,self.parent,18100,18110,cycles=1)
+        for seconds in (0,29,3601):
+            with self.subTest(seconds=seconds):
+                with self.assertRaises(ValueError):
+                    watch(self.intake,self.parent,18100,18110,
+                          confirmed=True,interval_seconds=seconds,cycles=1)
+        with self.assertRaises(ValueError):
+            watch(self.intake,self.parent,18100,18110,confirmed=True,cycles=0)
+        self.assertFalse(self.parent.exists())
+
+    def test_batch_limit_is_bounded(self):
+        with self.assertRaises(ValueError):
+            run_once(self.intake,self.parent,18100,18110,
+                     confirmed=True,max_requests=26)
+        self.assertEqual(self.statuses()[1],"reviewed")
+
     def test_bad_range_does_not_mutate_applications(self):
         for start,end in ((80,100),(18100,18099),(18100,20000)):
             with self.subTest(start=start,end=end):
