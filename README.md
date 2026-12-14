@@ -42,3 +42,7 @@ Reusable plain-text templates, draft editing/deletion, administrator-recorded co
 ## Audience and preview update
 
 Create audience groups, assign contacts, preview eligible recipient counts and generate token-based unsubscribe links for local testing. No email is transmitted. Public deployment and delivery infrastructure remain pending.
+
+## Delivery simulation
+
+Campaign previews can queue persistent dry-run jobs for eligible recipients. The delivery dashboard processes up to 500 jobs per request, rechecking consent and suppression before recording simulated or suppressed outcomes. This is not a live sender, automatic scheduler, or delivery analytics provider.
