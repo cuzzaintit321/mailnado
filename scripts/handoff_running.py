@@ -76,13 +76,13 @@ def running_handoff(intake_db, request_id, workspace_root, token_file, *,
     try:
         # Pass only known static code, and the verified email as an argv value.
         # No shell, no tty, no Docker start; stdout/stderr never reach logs.
-        script=("import sqlite3,sys\\n"
-                "from owner_accounts import begin_invitation\\n"
-                "def db():\\n"
-                "    c=sqlite3.connect('/data/mailnado.db')\\n"
-                "    c.row_factory=sqlite3.Row\\n"
-                "    return c\\n"
-                "print(begin_invitation(db,sys.argv[1]))\\n")
+        script=("import sqlite3,sys\n"
+                "from owner_accounts import begin_invitation\n"
+                "def db():\n"
+                "    c=sqlite3.connect('/data/mailnado.db')\n"
+                "    c.row_factory=sqlite3.Row\n"
+                "    return c\n"
+                "print(begin_invitation(db,sys.argv[1]))\n")
         command=["docker","compose","--project-directory",str(workspace),
                  "-f",str(workspace/"compose.yaml"),"exec","-T",
                  "mailnado","python","-c",script,email]
@@ -96,7 +96,7 @@ def running_handoff(intake_db, request_id, workspace_root, token_file, *,
         if not TOKEN.fullmatch(token):
             raise RuntimeError("Unexpected owner invitation output")
         with os.fdopen(fd,"w",encoding="ascii") as handle:
-            handle.write(token+"\\n")
+            handle.write(token+"\n")
             handle.flush()
             os.fsync(handle.fileno())
     except BaseException:
