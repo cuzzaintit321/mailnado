@@ -31,6 +31,31 @@ class SNSVerificationTests(unittest.TestCase):
             padding.PKCS1v15(),hashes.SHA256())
         data["Signature"]=base64.b64encode(sig).decode("ascii")
         return data
+    def test_aws_canonical_notification_uses_real_newlines(self):
+        notification={"Type":"Notification","MessageId":"message-123",
+            "TopicArn":TOPIC,"Timestamp":"2026-12-14T20:00:00.000Z",
+            "Message":"hello","Subject":"Account event"}
+        expected=("Message\nhello\n"
+                  "MessageId\nmessage-123\n"
+                  "Subject\nAccount event\n"
+                  "Timestamp\n2026-12-14T20:00:00.000Z\n"
+                  "TopicArn\n"+TOPIC+"\n"
+                  "Type\nNotification\n")
+        self.assertEqual(_canonical(notification),expected)
+        self.assertNotIn(r"\\n",_canonical(notification))
+
+    def test_independent_aws_canonical_signature_validates(self):
+        # Sign bytes assembled independently from the implementation.
+        data=self.signed()
+        signed_bytes=("Message\n"+data["Message"]+"\n"+
+            "MessageId\n"+data["MessageId"]+"\n"+
+            "Timestamp\n"+data["Timestamp"]+"\n"+
+            "TopicArn\n"+data["TopicArn"]+"\n"+
+            "Type\nNotification\n").encode("utf-8")
+        data["Signature"]=base64.b64encode(
+            self.key.sign(signed_bytes,padding.PKCS1v15(),hashes.SHA256())).decode("ascii")
+        self.assertTrue(verify(data,TOPIC,self.trusted_certificate))
+
     def trusted_certificate(self,url):
         self.assertEqual(url,URL)
         return self.cert
