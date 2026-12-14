@@ -3,7 +3,14 @@ import json
 from datetime import datetime, timezone
 from flask import Response, render_template_string
 
-TABLES=("contacts","campaigns","templates","suppressions","audiences","audience_members","designs","live_attempts","provider_events","simulation_runs","simulation_jobs","segments")
+TABLES=(
+    "contacts","contact_fields","contact_tags","campaigns","templates","suppressions",
+    "audiences","audience_members","segments","designs","email_blocks","email_block_themes",
+    "subject_experiments","live_attempts","campaign_queues","campaign_jobs",
+    "provider_events","simulation_runs","simulation_jobs","automation_journeys",
+    "automation_steps","automation_enrollments","automation_simulations",
+    "signup_pages","engagement_events","conversion_events"
+)
 
 def snapshot(db):
     with db() as c:

@@ -66,6 +66,12 @@ After manually opting into the non-production automation simulation profile with
 
 Authenticated `/integrations` now issues revocable, SHA-256-hashed API tokens with explicit scopes for read-only contacts, read-only campaigns or idempotent suppression. `GET /api/v1/contacts`, `GET /api/v1/campaigns` and `POST /api/v1/suppressions` require Bearer tokens and have a database-backed 60-requests/minute/key limit. There is **no API capability to opt anyone in, override suppressions, create campaigns or send email**. Use only behind HTTPS and with appropriately scoped keys. This is not a full CRM/ecommerce integration or OAuth provider.
 
+## Audit logging and expanded workspace exports
+
+MailNado records metadata-only administrative/API mutation events (route templates rather than values, action status, actor category and UTC time) in a bounded local audit table. The authenticated `/audit` screen displays the latest 200 events. This is not immutable forensic logging and it does not record user email addresses, request bodies, API keys or passwords.
+
+The JSON workspace export includes current custom fields, tags, visual-email blocks, automation journeys, campaign queues, confirmed signup page settings and imported engagement/conversion records. It still excludes API secret hashes, confirmation tokens, unconfirmed signup requests and unsubscribe tokens. It remains a sensitive data export, not a restorable backup. The separate SQLite backup utility handles restoration.
+
 ## Platform capabilities
 
 | Area | Available functionality |

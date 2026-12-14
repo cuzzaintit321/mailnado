@@ -24,7 +24,7 @@ This is a feature audit, not a claim of competitive equivalence.
 | AI subject/content writing | Missing | Provider integrations and controls |
 | Social publishing | Missing | OAuth, platform APIs, scheduling |
 | Third-party integrations | Partial; scoped, revocable Bearer API for contact/campaign reads and suppressions | OAuth, webhook subscriptions, CRM/ecommerce integrations, external security tests |
-| Team roles | Missing | Role-based access and audit trails |
+| Team roles | Missing; metadata-only local audit logs added | Role-based access, team accounts and immutable audit trails |
 | Customer self-service signup | Missing | Verification, recovery, MFA and tenant isolation |
 | Stripe subscriptions | Partial | Tenant billing enforcement; live integration |
 | Managed commercial hosting | Missing | TLS, operational alerting, backups, compliance |
