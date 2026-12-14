@@ -54,6 +54,10 @@ Use `/campaigns/<id>/blocks` for a responsive saved HTML email preview with head
 
 `/engagement` allows an authenticated administrator to import a bounded CSV of open/click evidence matching **existing SES provider IDs and recipients**, deduplicate events and review total and unique counts by campaign. It does **not** automatically track opens/clicks; sources are operator-supplied and must be trusted independently. Privacy proxies and link scanners may generate events. No URL rewriting, pixels or third-party tracking are enabled. Actual conversion tracking remains unimplemented.
 
+## Conversion attribution from operator evidence
+
+An authenticated `/conversions` page accepts bounded CSV imports (`event_id,provider_id,email,converted_at,event_name`) for conversions independently recorded by an operator. Each item must match an accepted SES provider message and recipient, is deduplicated by event ID, and contributes to campaign-level event and unique-contact counts. **This is not automatically collected tracking, verified purchases or revenue reporting.** The system does not create tracking pixels or issue public conversion webhooks.
+
 ## Platform capabilities
 
 | Area | Available functionality |
