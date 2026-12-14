@@ -46,6 +46,11 @@ def register_billing(app,db):
         return render_template_string("""<!doctype html><html><meta charset="utf-8"><title>MailNado Billing</title>
         <h1>MailNado Billing</h1><a href="/">Dashboard</a><p>Subscription status: {{w.subscription_status}}</p>
         <p>Optional billing for an operator-managed workspace. Payment does not enable bulk sending.</p>
+        {% if w.customer_id and w.subscription_id %}
+        <form method="post" action="/billing/reconcile">
+        <input type="hidden" name="csrf" value="{{session.csrf}}">
+        <button>Verify current subscription with Stripe</button></form>
+        {% endif %}
         {% for p,configured in plans %}{% if configured %}
         <form method="post" action="/billing/checkout"><input type="hidden" name="csrf" value="{{session.csrf}}">
         <input type="hidden" name="plan" value="{{p}}"><button>Subscribe: {{p|capitalize}}</button></form>{% endif %}{% endfor %}

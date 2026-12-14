@@ -303,6 +303,8 @@ from segments import register_segments
 register_segments(app, db)
 from billing import register_billing
 register_billing(app, db)
+from billing_reconcile import register_billing_reconciliation
+register_billing_reconciliation(app, db)
 from branding import register_branding
 register_branding(app)
 from automation import register_automation
