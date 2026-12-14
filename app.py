@@ -1,10 +1,12 @@
 import os, sqlite3, csv, io, secrets, re
 from flask import Flask, request, redirect, render_template_string, session, abort
 from werkzeug.security import check_password_hash
+from datetime import timedelta
 
 app = Flask(__name__)
 app.secret_key = os.environ["SECRET_KEY"]
 app.config.update(MAX_CONTENT_LENGTH=2 * 1024 * 1024, SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Strict", SESSION_COOKIE_SECURE=os.getenv("COOKIE_SECURE") == "1")
+app.permanent_session_lifetime = timedelta(hours=8)
 DB = os.getenv("DB_PATH", "mailnado.db")
 
 def db():
@@ -53,7 +55,7 @@ def guard():
 def headers(response):
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"
-    response.headers["Referrer-Policy"] = "same-origin"
+    response.headers["Referrer-Policy"] = "no-referrer"
     response.headers["Cache-Control"] = "no-store"
     return response
 
@@ -63,6 +65,7 @@ def login():
         if check_password_hash(os.environ["ADMIN_PASSWORD_HASH"], request.form.get("password", "")):
             session.clear()
             session.update(auth=True, csrf=secrets.token_hex(32))
+            session.permanent = True
             return redirect("/")
     return render_template_string(LOGIN)
 

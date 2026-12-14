@@ -62,3 +62,7 @@ Run `docker compose --profile simulation up -d --build` to enable automatic dry 
 ## Live delivery pilot (disabled by default)
 
 A manually confirmed single-recipient campaign pilot is available at /live. Requires LIVE_PILOT_ENABLED=1, SES_FROM, AWS_REGION, PUBLIC_BASE_URL (HTTPS), SENDER_POSTAL_ADDRESS, AWS credentials, verified sender and a reachable unsubscribe endpoint. Maximum ten attempts per UTC day. Only opted-in recipients qualify. Duplicate attempts are blocked; uncertain outcomes require provider reconciliation. This is not bulk delivery, bounce handling or production readiness. Do not expose the administrator interface publicly without hardening.
+
+## Security checks
+
+Administrator sessions expire after eight hours. Referrer headers are suppressed to protect unsubscribe tokens. Automated tests cover disabled live delivery, authentication, CSRF and ineligible recipients. Production launch still requires tenant isolation, billing, bounce handling and a security review.
