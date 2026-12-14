@@ -1,17 +1,13 @@
-import os,tempfile,unittest
+import os,unittest
 from unittest.mock import patch
-from werkzeug.security import generate_password_hash
-tmp=tempfile.TemporaryDirectory()
-os.environ.update(SECRET_KEY="billing-test",ADMIN_PASSWORD_HASH=generate_password_hash("local-test"),
-                  DB_PATH=tmp.name+"/billing.db")
-from app import app,db
+from test_workspace import app,db
 
 class BillingTests(unittest.TestCase):
     def setUp(self):
         self.client=app.test_client()
         self.client.get("/login")
         with self.client.session_transaction() as s: token=s["csrf"]
-        self.assertEqual(self.client.post("/login",data={"csrf":token,"password":"local-test"}).status_code,302)
+        self.assertEqual(self.client.post("/login",data={"csrf":token,"password":"test-password"}).status_code,302)
         with self.client.session_transaction() as s: self.csrf=s["csrf"]
     def test_not_configured(self):
         with patch.dict(os.environ,{"MAILNADO_PRICE_STARTER":"","STRIPE_WEBHOOK_SECRET":""}):
