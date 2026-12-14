@@ -5,6 +5,7 @@ This is operator-managed provisioning, NOT public self-service onboarding.
 Never places two customers in the same SQLite database or Docker volume.
 """
 import argparse
+import fcntl
 import getpass
 import os
 import pathlib
@@ -74,28 +75,52 @@ def provision(slug,port,password,root=None):
     parent=pathlib.Path(root) if root is not None else ROOT/"private-workspaces"
     target=parent/slug
     validate(slug,port,password,target)
-    # Require a private parent directory; no path traversal or arbitrary shell.
+    # Refuse redirected workspace roots, rather than chmod'ing an attacker-
+    # controlled symlink target or shared preexisting directory.
+    if parent.is_symlink():
+        raise ValueError("Workspace parent must not be a symlink")
+    if parent.exists() and not parent.is_dir():
+        raise ValueError("Workspace parent must be a directory")
     parent.mkdir(mode=0o700,parents=True,exist_ok=True)
-    os.chmod(parent,0o700)
-    # Refuse port collision with existing generated workspaces.
-    for other in parent.iterdir():
-        if not other.is_dir() or other.is_symlink():continue
-        config=other/"compose.yaml"
-        if config.is_file() and f'127.0.0.1:{port}:8000' in config.read_text():
-            raise ValueError("Port already allocated to another generated workspace")
-    target.mkdir(mode=0o700)
+    if parent.stat().st_mode & 0o077:
+        raise ValueError("Workspace parent must be private (mode 0700)")
+    lock_path=parent/".provision.lock"
+    fd=os.open(lock_path,os.O_CREAT|os.O_RDWR|os.O_NOFOLLOW,0o600)
     try:
-        hashed=generate_password_hash(password)
-        env=ENV_TEMPLATE.format(secret=secrets.token_hex(32),password_hash=hashed)
-        for name,content in ((".env",env),("compose.yaml",compose_text(slug,port))):
-            file=target/name
-            fd=os.open(file,os.O_CREAT|os.O_EXCL|os.O_WRONLY,0o600)
-            with os.fdopen(fd,"w") as handle:handle.write(content)
-        return target
-    except BaseException:
-        for file in target.iterdir():file.unlink()
-        target.rmdir()
-        raise
+        # The lock covers allocation AND target creation. Two independent
+        # operators or the batch worker cannot allocate the same loopback port.
+        fcntl.flock(fd,fcntl.LOCK_EX)
+        validate(slug,port,password,target)
+        for other in parent.iterdir():
+            if other.name==".provision.lock":
+                continue
+            if other.is_symlink():
+                raise ValueError("Workspace symlink found during port allocation")
+            if not other.is_dir():
+                continue
+            config=other/"compose.yaml"
+            if config.is_symlink():
+                raise ValueError("Symlinked workspace compose is unsafe")
+            if config.is_file() and f'127.0.0.1:{port}:8000' in config.read_text():
+                raise ValueError("Port already allocated to another generated workspace")
+        target.mkdir(mode=0o700)
+        try:
+            hashed=generate_password_hash(password)
+            env=ENV_TEMPLATE.format(secret=secrets.token_hex(32),password_hash=hashed)
+            for name,content in ((".env",env),("compose.yaml",compose_text(slug,port))):
+                file=target/name
+                output=os.open(file,os.O_CREAT|os.O_EXCL|os.O_WRONLY|os.O_NOFOLLOW,0o600)
+                with os.fdopen(output,"w") as handle:
+                    handle.write(content)
+            return target
+        except BaseException:
+            for file in target.iterdir():
+                file.unlink()
+            target.rmdir()
+            raise
+    finally:
+        fcntl.flock(fd,fcntl.LOCK_UN)
+        os.close(fd)
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
