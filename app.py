@@ -85,7 +85,10 @@ def login():
             row=c.execute("SELECT failures FROM login_limits WHERE bucket=?",(bucket,)).fetchone()
             if row and row["failures"]>=10:
                 abort(429,"Too many sign-in attempts. Try again in 15 minutes.")
-            valid=check_password_hash(os.environ["ADMIN_PASSWORD_HASH"], request.form.get("password", ""))
+            from admin_mfa import verify
+            valid=(check_password_hash(os.environ["ADMIN_PASSWORD_HASH"],
+                                       request.form.get("password", ""))
+                   and verify(request.form.get("totp", "")))
             if valid:
                 c.execute("DELETE FROM login_limits WHERE bucket=?",(bucket,))
             else:
@@ -95,7 +98,7 @@ def login():
             session.update(auth=True, csrf=secrets.token_hex(32))
             session.permanent = True
             return redirect("/")
-    return render_template_string(LOGIN)
+    return render_template_string(LOGIN,mfa_required=bool(os.getenv("ADMIN_TOTP_SECRET","").strip()))
 
 @app.post("/logout")
 def logout():
@@ -355,7 +358,11 @@ details summary{cursor:pointer;color:#9cc4ff}
 </style>
 """
 
-LOGIN = """<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Login · MailNado</title>""" + STYLE + """</head><body><header><h1>Mail<span>Nado</span></h1><p>Email marketing, without the storm.</p></header><main style="max-width:490px"><section><h2>Administrator sign in</h2><form class="stack" method="post"><input type="hidden" name="csrf" value="{{session.csrf}}"><label for="password">Password</label><input id="password" type="password" name="password" autocomplete="current-password" required><button type="submit">Sign in</button></form><p class="muted">Private workspace. Live delivery requires explicit operator configuration.</p></section></main></body></html>"""
+LOGIN = """<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Login · MailNado</title>""" + STYLE + """</head><body><header><h1>Mail<span>Nado</span></h1><p>Email marketing, without the storm.</p></header><main style="max-width:490px"><section><h2>Administrator sign in</h2><form class="stack" method="post"><input type="hidden" name="csrf" value="{{session.csrf}}"><label for="password">Password</label><input id="password" type="password" name="password" autocomplete="current-password" required>
+{% if mfa_required %}<label for="totp">Authenticator code</label>
+<input id="totp" name="totp" inputmode="numeric" pattern="[0-9]{6}" maxlength="6"
+autocomplete="one-time-code" required>{% endif %}
+<button type="submit">Sign in</button></form><p class="muted">Private workspace. Live delivery requires explicit operator configuration.</p></section></main></body></html>"""
 
 PAGE = """<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dashboard · MailNado</title>""" + STYLE + """</head><body>
 <header><h1>Mail<span>Nado</span></h1><p>{{prefs.workspace_name}} · Your email marketing command center</p></header>

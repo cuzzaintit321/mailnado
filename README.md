@@ -80,6 +80,10 @@ The JSON workspace export includes current custom fields, tags, visual-email blo
 
 An authenticated `/social` screen stores platform-specific social drafts for Facebook, Instagram, LinkedIn, Pinterest and X, scheduled UTC times, draft/ready/archive states and CSV export. The planner **does not publish content** or connect to social accounts. Real posting requires separately approved OAuth connections and provider-specific APIs. This is a manual scheduling and editorial tool, not full social publishing parity.
 
+## Optional administrator MFA (TOTP)
+
+Configure a securely generated base32 `ADMIN_TOTP_SECRET` as an environment secret to require a six-digit authenticator code **in addition** to the administrator password. Uses standard 30-second SHA-1 TOTP with one step of clock skew. Login throttling covers failed password and factor attempts. The secret is not surfaced by the web interface or exported. Provision and verify recovery procedures before enabling; if the secret is lost, an authorized server operator must rotate it. This is a single-workspace administrator factor, **not** multi-user MFA or a complete IAM system.
+
 ## Platform capabilities
 
 | Area | Available functionality |
