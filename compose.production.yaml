@@ -37,6 +37,27 @@ services:
       timeout: 6s
       retries: 3
       start_period: 35s
+  backup-drill:
+    profiles: ["backup"]
+    build: .
+    entrypoint: ["python", "scripts/s3_backup_drill.py"]
+    env_file:
+      - .env.production
+    environment:
+      DB_PATH: /data/mailnado.db
+      AWS_EC2_METADATA_DISABLED: "false"
+    volumes:
+      - mailnado-production-data:/data:ro
+    networks:
+      - service-egress
+    read_only: true
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,size=256m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    restart: "no"
   caddy:
     image: caddy:2-alpine
     environment:
