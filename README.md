@@ -50,6 +50,10 @@ Authenticated admins can create sequential journeys at `/automations` with **wai
 
 Use `/campaigns/<id>/blocks` for a responsive saved HTML email preview with heading, paragraph, HTTPS button, and divider blocks. Operators can reorder and remove blocks, choose an accent theme and export sanitized HTML. Links are HTTPS-only; user content is escaped and previewed in a sandboxed iframe. **The block composer is preview/export only; it does not silently change any SES campaign payload or approval state.** Full drag-and-drop editing, media assets, versioning and live HTML sending are still pending.
 
+## Engagement analytics from trusted operator imports
+
+`/engagement` allows an authenticated administrator to import a bounded CSV of open/click evidence matching **existing SES provider IDs and recipients**, deduplicate events and review total and unique counts by campaign. It does **not** automatically track opens/clicks; sources are operator-supplied and must be trusted independently. Privacy proxies and link scanners may generate events. No URL rewriting, pixels or third-party tracking are enabled. Actual conversion tracking remains unimplemented.
+
 ## Platform capabilities
 
 | Area | Available functionality |

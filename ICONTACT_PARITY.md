@@ -13,7 +13,7 @@ This is a feature audit, not a claim of competitive equivalence.
 | Email designer and templates | Partial; saved safe block editor, HTML preview/export and existing simple designer | Drag-and-drop, asset management, WYSIWYG and approved HTML delivery |
 | Scheduled campaign sends | Partial; opt-in SES queue | Live SES integration, quotas, deliverability |
 | Delivery/bounce/complaint reporting | Partial SES event reconciliation | Production SNS/SQS integration |
-| Open/click/conversion reporting | Missing | Privacy-aware tracking and measurement |
+| Open/click/conversion reporting | Partial; authenticated import and deduplicated aggregation of operator-supplied open/click events for known SES recipient IDs; no tracking | Trusted provider integration, tracking consent, verified conversions and scanner filtering |
 | A/B subject-line experiments | Partial; reproducible split for queued recipients | Live integration, conversions, significance, winner logic |
 | Signup forms | Partial; inactive-by-default forms with double opt-in | SES staging, bot resistance, external rate limiting and abuse review |
 | Landing pages | Partial; hosted branded template and form | Drag-and-drop editor, conversion analytics, production hosting |
