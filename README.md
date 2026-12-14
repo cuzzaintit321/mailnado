@@ -279,7 +279,7 @@ At `/campaign-queue`, an authenticated operator can identify stale sending attem
 
 ## Operator-invited read-only team accounts
 
-At `/team`, the private workspace administrator can provision up to 20 password-protected viewer accounts. Viewers sign in using an email and password, with the existing administrator TOTP factor also required if configured. They may view the dashboard and selected report screens but cannot change contacts, send campaigns, approve queues, manage billing, create API tokens or manage team accounts. Disabling a viewer revokes the account immediately, including existing signed-in sessions. The original administrator login remains unchanged (email blank). This is **not** public self-service registration, multi-tenant identity or complete RBAC; do not share the administrator account with external customers.
+At `/team`, the private workspace administrator can provision up to 20 password-protected viewer accounts. Viewers sign in using an email and password, with the existing administrator TOTP factor also required if configured. They may view the dashboard and selected report screens but cannot change contacts, send campaigns, approve queues, manage billing, create API tokens or manage team accounts. Disabling a viewer revokes the account immediately, including existing signed-in sessions. An owner can also reset a viewer's password; a random temporary credential is shown once, and changing the stored credential version invalidates all prior viewer sessions. The original administrator login remains unchanged (email blank). This is **not** public self-service registration, multi-tenant identity or complete RBAC; do not share the administrator account with external customers.
 
 ## Release preflight
 

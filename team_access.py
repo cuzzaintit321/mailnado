@@ -4,6 +4,7 @@ These users NEVER select tenants, approve live sends, manage API keys, change
 billing, or create new users. This is NOT public registration or full RBAC.
 """
 import re
+import secrets
 from flask import abort, redirect, render_template_string, request, session
 from werkzeug.security import generate_password_hash, check_password_hash
 
@@ -18,7 +19,11 @@ def initialize(db):
           email TEXT NOT NULL UNIQUE COLLATE NOCASE,
           password_hash TEXT NOT NULL,
           active INTEGER NOT NULL DEFAULT 1 CHECK(active IN(0,1)),
-          created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)""")
+          created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          credential_version INTEGER NOT NULL DEFAULT 1)""")
+        cols={row["name"] for row in c.execute("PRAGMA table_info(workspace_viewers)")}
+        if "credential_version" not in cols:
+            c.execute("ALTER TABLE workspace_viewers ADD COLUMN credential_version INTEGER NOT NULL DEFAULT 1")
 
 def authenticate(db,email,password):
     email=email.strip().lower()
@@ -31,6 +36,12 @@ def authenticate(db,email,password):
         return None
     return row["id"]
 
+def credential_version(db,user_id):
+    with db() as c:
+        row=c.execute("SELECT credential_version FROM workspace_viewers WHERE id=? AND active=1",
+                      (user_id,)).fetchone()
+    return row["credential_version"] if row else None
+
 def authorize(db,session,endpoint,method):
     if not session.get("auth"):
         return False
@@ -40,8 +51,8 @@ def authorize(db,session,endpoint,method):
     if not isinstance(uid,int) or isinstance(uid,bool):
         return False
     with db() as c:
-        viewer=c.execute("SELECT active FROM workspace_viewers WHERE id=?",(uid,)).fetchone()
-    if not viewer or viewer["active"]!=1:
+        viewer=c.execute("SELECT active,credential_version FROM workspace_viewers WHERE id=?",(uid,)).fetchone()
+    if not viewer or viewer["active"]!=1 or session.get("viewer_version")!=viewer["credential_version"]:
         return False
     if endpoint=="logout":
         return True
@@ -81,7 +92,11 @@ def register_team(app,db):
           <p><strong>{{m.email}}</strong> · {{'Active' if m.active else 'Disabled'}} · {{m.created_at}}
           {% if m.active %}<form method="post" action="/team/{{m.id}}/disable">
           <input type="hidden" name="csrf" value="{{session.csrf}}">
-          <button>Disable access</button></form>{% endif %}</p>
+          <button>Disable access</button></form>
+          <form method="post" action="/team/{{m.id}}/reset">
+          <input type="hidden" name="csrf" value="{{session.csrf}}">
+          <button>Reset password and revoke sessions</button></form>
+          {% endif %}</p>
           {% else %}<p>No viewers.</p>{% endfor %}</section></html>""",members=members)
 
     @app.post("/team")
@@ -100,6 +115,26 @@ def register_team(app,db):
             c.execute("INSERT INTO workspace_viewers(email,password_hash) VALUES(?,?)",
                       (email,generate_password_hash(password)))
         return redirect("/team",code=303)
+
+    @app.post("/team/<int:uid>/reset")
+    def team_reset_password(uid):
+        owner_only()
+        # Only the password hash is persisted. Temporary credential shown once.
+        temporary=secrets.token_urlsafe(24)
+        with db() as c:
+            changed=c.execute("""UPDATE workspace_viewers
+                SET password_hash=?,credential_version=credential_version+1
+                WHERE id=? AND active=1""",(generate_password_hash(temporary),uid))
+            if changed.rowcount!=1:abort(404)
+        response=app.make_response(render_template_string("""<!doctype html><html lang="en">
+            <meta charset="utf-8"><title>Viewer password reset</title>
+            <h1>Temporary viewer password</h1><p>This is displayed once.
+            Share it securely with the viewer and have them sign in with their email.
+            All previously authenticated sessions were revoked.</p>
+            <pre>{{temporary}}</pre><a href="/team">Back to team</a>""",
+            temporary=temporary))
+        response.headers["Cache-Control"]="no-store"
+        return response
 
     @app.post("/team/<int:uid>/disable")
     def team_disable(uid):

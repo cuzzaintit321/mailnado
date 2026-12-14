@@ -110,7 +110,10 @@ def login():
         if valid:
             session.clear()
             session.update(auth=True, csrf=secrets.token_hex(32))
-            if viewer_id is not None:session["viewer_id"]=viewer_id
+            if viewer_id is not None:
+                from team_access import credential_version
+                session["viewer_id"]=viewer_id
+                session["viewer_version"]=credential_version(db,viewer_id)
             session.permanent = True
             return redirect("/")
     return render_template_string(LOGIN,mfa_required=bool(os.getenv("ADMIN_TOTP_SECRET","").strip()))
