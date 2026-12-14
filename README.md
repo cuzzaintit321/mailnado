@@ -273,6 +273,10 @@ This is **operator-managed instance separation**, not web self-service, shared-c
 
 `python scripts/restore_drill.py /path/to/mailnado.db` makes a consistent SQLite backup into a temporary directory, restores a second copy and validates SQLite integrity and per-table row counts. It does **not** modify the source and deletes the temporary drill copies. The test uses no external storage. This is useful local evidence but **does not replace an off-host encrypted backup, disaster recovery plan or a real production restore rehearsal**.
 
+## Crash-safe queue uncertainty reconciliation
+
+At `/campaign-queue`, an authenticated operator can identify stale sending attempts (older than 15 minutes) and explicitly mark them `unknown`. This handles worker crashes between reserving a recipient and recording the provider outcome. **Unknown attempts are never automatically retried or assumed undelivered**; provider records must be consulted before any manual reconciliation. Queue reservations remain permanent to prevent duplicate sends.
+
 ## Release preflight
 
 Run `python release_gate.py` (or `python release_gate.py --json`) to see blocking deployment configuration checks and external acceptance requirements. This offline tool is **intentionally incapable of certifying a production launch**: SES/SQS, public unsubscribe, tenant isolation, billing entitlement and security acceptance require separate end-to-end evidence. The isolated private Compose file explicitly forces live bulk sending, public forms, AI API requests and simulation workers off even if a stale environment file contains enabled flags.

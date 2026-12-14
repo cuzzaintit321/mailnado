@@ -3,7 +3,7 @@
 The README development-preview notice stays until the following are implemented and verified.
 
 - [ ] Tenant-isolated self-service registration, email verification, account recovery, signed webhook reconciliation, subscription entitlement enforcement and abuse controls. A script can provision separate operator-managed private Compose installations with distinct secrets, ports and volumes, but it does not create public customer accounts or prove cross-tenant isolation. A local single-workspace subscription gate is implemented but not a complete SaaS authorization system.
-- [ ] Durable live campaign queue with explicit approval, scheduling, cancellation, consent rechecks, provider quotas, duplicate prevention and uncertain-outcome reconciliation; real SES sending and RFC 8058 one-click unsubscribe must pass a live staging test.
+- [ ] Durable live campaign queue with explicit approval, scheduling, cancellation, consent rechecks, provider quotas, duplicate prevention and uncertain-outcome reconciliation; stale worker claims can be marked unknown without resending; real SES sending and RFC 8058 one-click unsubscribe must pass a live staging test.
 - [ ] Authenticated provider event ingestion configured and tested against real SES/SQS infrastructure.
 - [ ] Tenant isolation, authentication, authorization and rate-limit integration tests.
 - [ ] Deployment with TLS, exact trusted hosts and secure cookies, verified sending domain, restricted AWS permissions, encrypted off-host backups and tested production restoration. A local read-only backup/restore drill is available via `python scripts/restore_drill.py <db_path>`. A production-mode startup configuration validator exists but external staging verification is outstanding.

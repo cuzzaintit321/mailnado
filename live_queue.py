@@ -155,6 +155,38 @@ def send_one(db,client,now=None):
                       (job["queue_id"],))
     return state
 
+def reconcile_stale_claims(db, now=None, minimum_age_seconds=900):
+    """Safely classify stale 'attempting' claims as unknown.
+
+    A worker might crash *after* provider acceptance but before persisting a
+    MessageId. Unknown must never be re-queued, resent, or called 'failed'.
+    This reconciliation is explicit and only updates claims older than 15min.
+    """
+    from datetime import timedelta
+    if minimum_age_seconds < 900:
+        raise ValueError("Minimum age must be at least 15 minutes")
+    now = now or datetime.now(timezone.utc)
+    cutoff = (now - timedelta(seconds=minimum_age_seconds)).strftime("%Y-%m-%d %H:%M:%S")
+    with db() as c:
+        c.execute("BEGIN IMMEDIATE")
+        rows = c.execute("""SELECT j.id,j.queue_id,q.campaign_id,j.email
+            FROM campaign_jobs j JOIN campaign_queues q ON q.id=j.queue_id
+            JOIN live_attempts a ON a.campaign_id=q.campaign_id AND a.email=j.email
+            WHERE j.state='attempting' AND a.status='attempting'
+            AND a.created_at<=? ORDER BY j.id""",(cutoff,)).fetchall()
+        for item in rows:
+            c.execute("""UPDATE campaign_jobs SET state='unknown' WHERE id=?
+                AND state='attempting'""",(item["id"],))
+            c.execute("""UPDATE live_attempts SET status='unknown'
+                WHERE campaign_id=? AND email=? AND status='attempting'""",
+                (item["campaign_id"],item["email"]))
+            if not c.execute("""SELECT 1 FROM campaign_jobs
+                WHERE queue_id=? AND state='queued'""",(item["queue_id"],)).fetchone():
+                c.execute("""UPDATE campaign_queues SET state='finished'
+                    WHERE id=? AND state='approved'""",(item["queue_id"],))
+        return len(rows)
+
+
 def register_live_queue(app,db):
     initialize(db)
     @app.get("/campaign-queue")
@@ -169,6 +201,12 @@ def register_live_queue(app,db):
                   SUM(j.state='delivered') delivered,
                   SUM(j.state='bounced' OR j.state='complained') failed FROM campaign_queues q
                   LEFT JOIN campaign_jobs j ON j.queue_id=q.id GROUP BY q.id ORDER BY q.id DESC LIMIT 100""").fetchall()
+        with db() as c:
+            stale=c.execute("""SELECT COUNT(*) FROM campaign_jobs j
+                JOIN campaign_queues q ON q.id=j.queue_id
+                JOIN live_attempts a ON a.campaign_id=q.campaign_id AND a.email=j.email
+                WHERE j.state='attempting' AND a.status='attempting'
+                AND a.created_at <= datetime('now','-15 minutes')""").fetchone()[0]
         return render_template_string("""<!doctype html><html lang="en"><meta charset="utf-8">
         <title>Campaign queue · MailNado</title><style>
         body{font:15px/1.6 system-ui;background:#0b1020;color:#eaf1ff;max-width:1000px;margin:32px auto;padding:20px}
@@ -180,6 +218,12 @@ def register_live_queue(app,db):
         A dedicated worker, explicit approval, verified SES sender and publicly reachable HTTPS unsubscribe route
         are required before any emails send. Schedule times are UTC. No automatic retry of uncertain outcomes.
         <p>Application daily limit: {{cap}} attempts. Actual SES quota must be verified independently.</p></section>
+        <section><h2>Uncertain worker outcomes</h2><p>{{stale}} stale claims older than 15 minutes still have an uncertain provider result. Never retry them automatically.</p>
+        {% if stale %}<form method="post" action="/campaign-queue/reconcile-stale">
+        <input type="hidden" name="csrf" value="{{session.csrf}}">
+        <label><input type="checkbox" name="confirm" value="yes" required>
+        Mark stale claims unknown (no email sent)</label><button>Reconcile uncertainty</button></form>{% endif %}
+        </section>
         <section><h2>Prepare eligible recipients</h2>
         <form method="post" action="/campaign-queue/prepare"><input type="hidden" name="csrf" value="{{session.csrf}}">
         <select name="campaign" required>{% for d in campaigns %}<option value="{{d.id}}">{{d.subject}}</option>{% endfor %}</select>
@@ -198,7 +242,13 @@ def register_live_queue(app,db):
         {% if q.state in ('pending','approved') %}<form method="post" action="/campaign-queue/{{q.id}}/cancel">
         <input type="hidden" name="csrf" value="{{session.csrf}}"><button>Cancel unsent</button></form>{% endif %}
         </td></tr>{% endfor %}</table></div></section></html>""",campaigns=campaigns,groups=groups,
-        queues=queues,active=enabled() and bool(limit()),cap=limit())
+        queues=queues,active=enabled() and bool(limit()),cap=limit(),stale=stale)
+    @app.post("/campaign-queue/reconcile-stale")
+    def campaign_queue_reconcile_stale():
+        if request.form.get("confirm")!="yes":abort(403)
+        reconcile_stale_claims(db)
+        return redirect("/campaign-queue",code=303)
+
     @app.post("/campaign-queue/prepare")
     def campaign_queue_prepare():
         campaign=request.form.get("campaign",type=int)
