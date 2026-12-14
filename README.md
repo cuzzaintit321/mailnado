@@ -1,3 +1,5 @@
+![MailNado](assets/cover.png)
+
 # MailNado
 
 Self-hosted email marketing workspace prototype. Intended for local evaluation, not for public signup or sending bulk email.
