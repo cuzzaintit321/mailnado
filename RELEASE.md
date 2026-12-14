@@ -15,6 +15,19 @@ Production-mode application authorization now rejects environment bootstrap-pass
 
 Local CI includes a two-process negative test proving that an administrator session cookie from one differently keyed private instance does not authenticate to another and its contacts do not appear in the second SQLite database. This **does not** establish production network or multi-tenant isolation.
 
+### Batch handoff for verified, approved customers
+
+The offline `scripts/provision_queue.py` command can now process all email-verified, explicitly operator-reviewed applications into separately keyed private workspace Compose configurations, assigning independent randomized administrator bootstrap credentials and unique local ports. This removes repetitive per-customer shell provisioning while retaining a review barrier. For example:
+
+```bash
+python3 scripts/provision_queue.py \
+  --intake-db /secure/mailnado-intake.db \
+  --workspace-root /secure/private-workspaces \
+  --port-start 18100 --port-end 18199 --confirm
+```
+
+The command does **not** run Docker, send invitations, enable email, create billing subscriptions, or expose a public service. Each successfully generated request becomes `provisioned`, and an interrupted claim must follow the guarded recovery workflow below. No generated secrets are printed. The production release still requires an audited control-plane worker, automated deployment, HTTPS routing, owner activation and billing lifecycle before the public self-service checkbox can be completed.
+
 ### Recovering interrupted operator-reviewed workspace provisioning
 
 A reviewed application can be left in a `provisioning` state if the provisioning process is interrupted after claiming it. The offline tool now accepts:
