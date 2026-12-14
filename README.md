@@ -22,13 +22,17 @@ The new authenticated [Settings](#workspace-settings-and-navigation) screen stor
 
 The responsive dark dashboard now includes a workspace overview, four real SQLite-backed summary metrics, a focused campaign composer, audience import tools, and separate navigation for analytics, billing, segmentation, settings, SES and exports. Existing form actions, recorded-consent safeguards and private-mode delivery restrictions are preserved. No sample metrics or fabricated analytics are shown.
 
+## iContact feature-parity tracking
+
+See [the honest feature comparison](ICONTACT_PARITY.md) for implemented, partial and missing capabilities. MailNado is **not** yet feature-equivalent to iContact, and the public commercial release remains gated.
+
 ## Platform capabilities
 
 | Area | Available functionality |
 | --- | --- |
-| Subscribers | Contact management, CSV import, recorded consent, persistent suppression |
+| Subscribers | Contact management, CSV import, tags, custom fields, recorded consent, persistent suppression |
 | Audiences | Groups, membership management, eligible-recipient previews |
-| Segmentation | Saved domain and name rules, dynamic counts, static audience snapshots |
+| Segmentation | Saved domain, name, and exact-tag rules; dynamic counts and static audience snapshots |
 | Campaigns | Draft creation, editing, deletion, planned UTC dates |
 | Templates | Reusable plain-text templates and branded HTML previews |
 | Email design | Brand name, accent color, responsive newsletter layout, sandboxed preview and HTML source |

@@ -1,0 +1,33 @@
+# iContact capability parity checklist — 2026-12-14
+
+Source basis: public descriptions of iContact in 2026, including G2,
+Capterra and TechRadar (April 2026). Exact vendor tiers and availability may change.
+This is a feature audit, not a claim of competitive equivalence.
+
+| iContact capability | MailNado status | Validation needed |
+| --- | --- | --- |
+| Subscriber CRUD and CSV import | Implemented | Scale/edge-case testing |
+| Recorded consent and unsubscribes | Partial | End-to-end public unsubscribe tests and compliance review |
+| Contact custom fields and tags | Implemented in private operator workspace | UI and migration tests; no customer-scale verification |
+| List grouping and segment rules | Partial; domain, name and exact tag | Complex filter builder, segment performance |
+| Email designer and templates | Partial HTML preview with simple styles | Full drag-and-drop blocks, asset management |
+| Scheduled campaign sends | Partial; opt-in SES queue | Live SES integration, quotas, deliverability |
+| Delivery/bounce/complaint reporting | Partial SES event reconciliation | Production SNS/SQS integration |
+| Open/click/conversion reporting | Missing | Privacy-aware tracking and measurement |
+| A/B campaign experiments | Missing | Assignment, significance, winner logic |
+| Signup forms | Missing | Secure double opt-in, abuse controls |
+| Landing pages | Missing | Hosted page builder, analytics, submissions |
+| Multi-step automation and autoresponders | Missing | Trigger/action workflow engine |
+| Personalized content | Missing | Merge fields, safe fallback, previews |
+| Email verification | Missing | External verification service / results |
+| Spam checks | Missing | Preflight deliverability checks |
+| AI subject/content writing | Missing | Provider integrations and controls |
+| Social publishing | Missing | OAuth, platform APIs, scheduling |
+| Third-party integrations | Missing/limited | CRM/ecommerce connectors and API |
+| Team roles | Missing | Role-based access and audit trails |
+| Customer self-service signup | Missing | Verification, recovery, MFA and tenant isolation |
+| Stripe subscriptions | Partial | Tenant billing enforcement; live integration |
+| Managed commercial hosting | Missing | TLS, operational alerting, backups, compliance |
+
+Commercial release requires meeting RELEASE.md plus full integration and security checks.
+Do not remove the development-preview README notice based on this checklist alone.
