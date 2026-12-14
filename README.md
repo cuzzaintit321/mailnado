@@ -285,6 +285,10 @@ At `/team`, the private workspace administrator can provision up to 20 password-
 
 Recorded subscription events now retain their Stripe creation timestamp. When multiple signed events arrive out of order, an older update cannot resurrect a subscription after a newer cancellation or payment failure. At equal timestamps a cancellation wins. This is a conservative safety control, **not** complete subscription reconciliation; production still requires authorized Stripe API reconciliation and integration testing.
 
+## Workspace separation regression tests
+
+The automated suite launches two independent Flask processes with different database paths and session secrets and verifies that a signed session cookie and saved contact from the first instance do not grant access or data in the second. This verifies a narrow local boundary, not deployed-network isolation, public customer identity, SSO or an independent penetration test.
+
 ## Release preflight
 
 Run `python release_gate.py` (or `python release_gate.py --json`) to see blocking deployment configuration checks and external acceptance requirements. This offline tool is **intentionally incapable of certifying a production launch**: SES/SQS, public unsubscribe, tenant isolation, billing entitlement and security acceptance require separate end-to-end evidence. The isolated private Compose file explicitly forces live bulk sending, public forms, AI API requests and simulation workers off even if a stale environment file contains enabled flags.
