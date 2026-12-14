@@ -1,14 +1,13 @@
 """Opt-in durable SES queue. Unknown results are never retried automatically."""
 import os,sqlite3,secrets,json
 from datetime import datetime,timezone
-from urllib.parse import urlsplit
+from deployment_security import valid_public_base_url
 from email.message import EmailMessage
 from flask import abort,redirect,request,render_template_string
 
 def enabled():
-    url=urlsplit(os.getenv("PUBLIC_BASE_URL",""))
-    return (os.getenv("LIVE_QUEUE_ENABLED")=="1" and url.scheme=="https"
-            and bool(url.netloc) and not url.username
+    return (os.getenv("LIVE_QUEUE_ENABLED")=="1"
+            and valid_public_base_url(os.getenv("PUBLIC_BASE_URL",""))
             and all(os.getenv(k) for k in ("SES_FROM","AWS_REGION","SENDER_POSTAL_ADDRESS")))
 
 def limit():
