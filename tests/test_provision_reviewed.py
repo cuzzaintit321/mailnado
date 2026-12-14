@@ -12,7 +12,8 @@ class ReviewedProvisionTests(unittest.TestCase):
         with sqlite3.connect(self.intake) as c:
             c.execute("""CREATE TABLE workspace_requests(
                 id INTEGER PRIMARY KEY,email TEXT UNIQUE,organization TEXT,
-                status TEXT,verified_at TEXT)""")
+                status TEXT,verified_at TEXT,
+                provision_slug TEXT NOT NULL DEFAULT '',provision_port INTEGER NOT NULL DEFAULT 0)""")
             c.executemany("""INSERT INTO workspace_requests
                 (id,email,organization,status,verified_at) VALUES(?,?,?,?,?)""",[
                 (1,"unverified@example.test","Not verified","reviewed",""),
@@ -48,7 +49,7 @@ class ReviewedProvisionTests(unittest.TestCase):
         provision_reviewed(self.intake,3,"approved-team",18097,"secure-temporary-admin-123",self.out)
         with sqlite3.connect(self.intake) as c:
             c.execute("""INSERT INTO workspace_requests VALUES
-                (5,'second@example.test','Second','reviewed','2026-12-14 12:00:00')""")
+                (5,'second@example.test','Second','reviewed','2026-12-14 12:00:00','','0')""")
         with self.assertRaises(ValueError):
             provision_reviewed(self.intake,5,"second-team",18097,"secure-temporary-admin-123",self.out)
         self.assertEqual(self.state(5),"reviewed")
@@ -62,7 +63,7 @@ class ReviewedProvisionTests(unittest.TestCase):
 
     def test_recover_interrupted_claim_only_without_directory(self):
         with sqlite3.connect(self.intake) as c:
-            c.execute("UPDATE workspace_requests SET status='provisioning' WHERE id=3")
+            c.execute("UPDATE workspace_requests SET status='provisioning',provision_slug='approved-team',provision_port=18097 WHERE id=3")
         self.assertTrue(recover_interrupted_claim(self.intake,3,"approved-team",self.out))
         self.assertEqual(self.state(3),"reviewed")
         with self.assertRaises(PermissionError):
@@ -84,13 +85,18 @@ class ReviewedProvisionTests(unittest.TestCase):
 
     def test_recovery_rejects_wrong_request_and_unverified(self):
         with sqlite3.connect(self.intake) as c:
-            c.execute("UPDATE workspace_requests SET status='provisioning' WHERE id=1")
+            c.execute("UPDATE workspace_requests SET status='provisioning',provision_slug='unverified-team',provision_port=18091 WHERE id=1")
         with self.assertRaises(PermissionError):
             recover_interrupted_claim(self.intake,1,"unverified-team",self.out)
         with self.assertRaises(PermissionError):
             recover_interrupted_claim(self.intake,2,"pending-team",self.out)
         with self.assertRaises(ValueError):
             recover_interrupted_claim(self.intake,3,"../escape",self.out)
+        with sqlite3.connect(self.intake) as c:
+            c.execute("UPDATE workspace_requests SET status='provisioning',provision_slug='approved-team',provision_port=18097 WHERE id=3")
+        with self.assertRaises(PermissionError):
+            recover_interrupted_claim(self.intake,3,"different-team",self.out)
+        self.assertEqual(self.state(3),"provisioning")
 
     def test_provisioning_rejects_symlinked_intake_db(self):
         linked=self.root/"linked-intake.db"
