@@ -12,12 +12,14 @@ import re
 import shutil
 import sqlite3
 import subprocess
+import sys
 import tempfile
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
 
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from scripts.provision_queue import run_once
 from scripts.handoff_running import running_handoff
 
