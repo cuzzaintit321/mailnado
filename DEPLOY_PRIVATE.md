@@ -10,7 +10,16 @@ to a NEW directory if it isn't present:
     git clone https://github.com/cuzzaintit321/mailnado.git ~/mailnado
     cd ~/mailnado
 
-For an existing checkout, use git pull. Create a secret environment file with
+For an existing checkout, use git pull. For a NEW isolated evaluation, run:
+
+    python3 scripts/bootstrap_private.py
+
+This script builds the application image, prompts for a private administrator
+password, writes a mode-600 secret .env.private and launches the loopback-only
+project. It refuses to replace existing private containers or secret files.
+Then run the read-only smoke test shown below.
+
+Alternatively, create a secret environment file manually with
 restricted permissions and these entries:
 
     SECRET_KEY=<32-byte-random-secret>
