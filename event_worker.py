@@ -2,12 +2,16 @@
 import os,json,time,logging
 from provider_events import ingest
 
-def process(db, client, queue, message):
-    event=json.loads(message["Body"])
-    if event.get("Type")=="Notification":
-        event=json.loads(event["Message"])
+def process(db, client, queue, message, expected_topic=None, verifier=None):
+    from sns_verification import verify
+    notification=json.loads(message["Body"])
+    if not isinstance(notification,dict) or notification.get("Type")!="Notification":
+        raise ValueError("Only signed AWS SNS notifications are accepted")
+    topic=expected_topic if expected_topic is not None else os.getenv("SES_EVENT_SNS_TOPIC_ARN","")
+    (verify if verifier is None else verifier)(notification, topic)
+    event=json.loads(notification["Message"])
     if not isinstance(event,dict):
-        raise ValueError("Expected event object")
+        raise ValueError("Expected SES event object")
     with db() as c:
         c.execute("BEGIN IMMEDIATE")
         if not ingest(c,event):
@@ -20,13 +24,14 @@ def main():
     import boto3
     from botocore.config import Config
     queue=os.environ["SES_EVENT_QUEUE_URL"]
+    expected_topic=os.environ["SES_EVENT_SNS_TOPIC_ARN"]
     client=boto3.client("sqs",region_name=os.environ["AWS_REGION"],config=Config(read_timeout=30,connect_timeout=5))
     while True:
         try:
             response=client.receive_message(QueueUrl=queue,MaxNumberOfMessages=10,WaitTimeSeconds=20,VisibilityTimeout=120)
             for message in response.get("Messages",[]):
                 try:
-                    if not process(db,client,queue,message):
+                    if not process(db,client,queue,message,expected_topic):
                         logging.warning("Unmatched or unsupported event; retained for redrive")
                 except Exception:
                     logging.warning("Event processing failed; retained for redrive")
