@@ -51,6 +51,12 @@ The production Compose stack now includes a `live-queue-worker` profile and an `
 
 Do not enable any worker profile or either sending control until AWS sender verification, bounce/complaint redrive, suppression, unsubscribe, plan limits, network security and real staging delivery evidence are complete. A syntactically valid Compose file and passing CI are not substitutes for those provider acceptance tests.
 
+### SES/SQS infrastructure prerequisites
+
+The SES event worker now runs a read-only SQS startup preflight before polling. It requires the SQS queue URL and ARN to match the exact SNS topic region and AWS account, an SSE-KMS key, a valid dead-letter queue redrive policy with 3–10 maximum receives, and an SNS `SendMessage` resource-policy statement constrained to the expected topic ARN. Without them, the worker refuses to poll or acknowledge events.
+
+This preflight does not prove that the SQS queue policy contains no other permissive statements, that SNS delivery or redrive works, or that AWS IAM and KMS key policies are least privilege. The live queue, DLQ behavior, and provider integration must still be verified independently.
+
 ### Live staging preflight
 
 On an authorized staging host, `python scripts/staging_probe.py --json` performs read-only HTTPS, SES verified-domain/DKIM/account-permission and Stripe test-mode API checks. These are preliminary prerequisites only, not live delivery/billing/security acceptance. Do not run using a live Stripe secret key; the script intentionally requires a test-mode key and never prints credentials.
