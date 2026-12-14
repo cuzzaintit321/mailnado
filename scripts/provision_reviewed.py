@@ -30,13 +30,19 @@ def provision_reviewed(db_path, request_id, slug, port, password, root=None):
     with sqlite3.connect(db_path,timeout=10) as conn:
         conn.row_factory=sqlite3.Row
         conn.execute("BEGIN IMMEDIATE")
+        columns={r["name"] for r in conn.execute("PRAGMA table_info(workspace_requests)")}
+        if "provision_slug" not in columns:
+            conn.execute("ALTER TABLE workspace_requests ADD COLUMN provision_slug TEXT NOT NULL DEFAULT ''")
+        if "provision_port" not in columns:
+            conn.execute("ALTER TABLE workspace_requests ADD COLUMN provision_port INTEGER NOT NULL DEFAULT 0")
         row=conn.execute("""SELECT status,verified_at,email FROM workspace_requests
             WHERE id=?""",(request_id,)).fetchone()
         if not row or row["status"]!="reviewed" or not row["verified_at"]:
             raise PermissionError("Only verified and operator-reviewed requests may be provisioned")
         # Persistent pending claim blocks concurrent or repeated provisioning.
-        changed=conn.execute("""UPDATE workspace_requests SET status='provisioning'
-            WHERE id=? AND status='reviewed' AND verified_at!=''""",(request_id,))
+        changed=conn.execute("""UPDATE workspace_requests SET status='provisioning',
+            provision_slug=?, provision_port=?
+            WHERE id=? AND status='reviewed' AND verified_at!=''""",(slug,port,request_id))
         if changed.rowcount!=1:
             raise RuntimeError("Application was already claimed")
         conn.commit()
@@ -47,8 +53,9 @@ def provision_reviewed(db_path, request_id, slug, port, password, root=None):
         # Safe retry only if provisioning failed and no target directory exists.
         with sqlite3.connect(db_path,timeout=10) as conn:
             if not target.exists():
-                conn.execute("""UPDATE workspace_requests SET status='reviewed'
-                    WHERE id=? AND status='provisioning'""",(request_id,))
+                conn.execute("""UPDATE workspace_requests SET status='reviewed',
+                    provision_slug='', provision_port=0
+                    WHERE id=? AND status='provisioning' AND provision_slug=?""",(request_id,slug))
         raise
 
     with sqlite3.connect(db_path,timeout=10) as conn:
@@ -80,9 +87,11 @@ def recover_interrupted_claim(db_path, request_id, slug, root=None):
     with sqlite3.connect(db_path.resolve(strict=True),timeout=10) as conn:
         conn.row_factory=sqlite3.Row
         conn.execute("BEGIN IMMEDIATE")
-        changed=conn.execute("""UPDATE workspace_requests SET status='reviewed'
-            WHERE id=? AND status='provisioning' AND verified_at!=''""",
-            (request_id,))
+        changed=conn.execute("""UPDATE workspace_requests SET status='reviewed',
+            provision_slug='', provision_port=0
+            WHERE id=? AND status='provisioning' AND verified_at!=''
+              AND provision_slug=? AND provision_port BETWEEN 1024 AND 65535""",
+            (request_id,slug))
         if changed.rowcount!=1:
             raise PermissionError("Only a verified interrupted provisioning claim may be reset")
     return True
