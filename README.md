@@ -14,6 +14,10 @@ MailNado is a self-hosted email marketing platform built with Python, Flask, SQL
 
 The MailNado envelope-vortex logo appears on login, dashboard and other HTML administration pages, as well as the browser favicon. The existing cover image remains unchanged. The branding helper does not alter sent emails, campaign exports or JSON responses.
 
+## Workspace settings and navigation
+
+The new authenticated [Settings](#workspace-settings-and-navigation) screen stores workspace name, draft sender display name, reply-to reference, subject prefix, and default signature in the isolated workspace database. Subject prefix and signature apply to newly created campaign drafts only. Settings do not activate SES sending, configure Stripe, change consent status, or alter existing drafts. The dashboard now has navigation to Settings, Billing, Audiences, Analytics and Delivery.
+
 ## Platform capabilities
 
 | Area | Available functionality |

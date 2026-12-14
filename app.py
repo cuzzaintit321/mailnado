@@ -112,7 +112,8 @@ def home():
         templates = connection.execute("SELECT * FROM templates ORDER BY id DESC").fetchall()
         eligible = connection.execute("SELECT COUNT(*) FROM contacts WHERE consent='opted_in' AND email NOT IN (SELECT email FROM suppressions)").fetchone()[0]
     return render_template_string(PAGE, contacts=contacts, campaigns=campaigns,
-                                  contact_count=total, campaign_count=total_campaigns, templates=templates, eligible=eligible)
+                                  contact_count=total, campaign_count=total_campaigns, templates=templates, eligible=eligible,
+                                  prefs=read_preferences(db))
 
 @app.post("/contacts")
 def add_contact():
@@ -160,6 +161,15 @@ def add_campaign():
     if not subject or not body or len(subject) > 200 or len(body) > 50000:
         abort(400, "Subject and body required; size limits apply")
     scheduled = request.form.get("scheduled", "")[:30]
+    prefs = read_preferences(db)
+    if prefs["subject_prefix"] and not subject.startswith(prefs["subject_prefix"]):
+        subject = prefs["subject_prefix"] + subject
+    if len(subject) > 200:
+        abort(400, "Subject exceeds 200 characters after prefix")
+    if prefs["draft_signature"]:
+        body = body + "\n\n" + prefs["draft_signature"]
+    if len(body) > 50000:
+        abort(400, "Message exceeds size limit after signature")
     with db() as connection:
         connection.execute(
             "INSERT INTO campaigns(subject, body, scheduled) VALUES(?,?,?)",
@@ -254,12 +264,15 @@ from billing import register_billing
 register_billing(app, db)
 from branding import register_branding
 register_branding(app)
+from settings import read_preferences, register_settings
+register_settings(app, db)
 
 STYLE = """
 <style>
 :root {color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#0b1020;color:#e6ecff;font:15px/1.6 system-ui,-apple-system,sans-serif}
 a{color:#89b5ff}header{background:#111b31;border-bottom:1px solid #25334a;padding:22px max(5%,calc((100% - 1150px)/2))}
 header h1{margin:0;font-size:28px;letter-spacing:-1px}header h1 span{color:#49ddc3}header p{margin:0;color:#98abc5}
+.quicknav{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 18px}.quicknav a{padding:9px 14px;background:#172842;border:1px solid #30445e;border-radius:9px;color:#c9e5fb;text-decoration:none;font-weight:650}.quicknav a:hover{border-color:#38dac8}
 main{max-width:1150px;margin:auto;padding:28px 22px 80px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
 section{background:#151e32;border:1px solid #29354d;border-radius:16px;padding:23px;margin:0 0 18px}
 h2{font-size:19px;margin:0 0 12px}h3{font-size:16px;margin:0}p.muted,small{color:#99a8c1}
@@ -280,8 +293,8 @@ table form{margin:0}.pill{background:#19382e;color:#7de8be;padding:5px 10px;bord
 LOGIN = """<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Login · MailNado</title>""" + STYLE + """</head><body><header><h1>Mail<span>Nado</span></h1><p>Email marketing, without the storm.</p></header><main style="max-width:490px"><section><h2>Administrator sign in</h2><form class="stack" method="post"><input type="hidden" name="csrf" value="{{session.csrf}}"><label for="password">Password</label><input id="password" type="password" name="password" autocomplete="current-password" required><button type="submit">Sign in</button></form><p class="muted">Private workspace. Live delivery requires explicit operator configuration.</p></section></main></body></html>"""
 
 PAGE = """<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dashboard · MailNado</title>""" + STYLE + """</head><body>
-<header><h1>Mail<span>Nado</span></h1><p>Campaigns, contacts and smarter communication.</p></header>
-<main><div class="notice"><strong>Delivery controls:</strong> Simulations never send email. The optional live pilot sends real email only after explicit confirmation. Dates are UTC. Keep this administrator interface private.</div>
+<header><h1>Mail<span>Nado</span></h1><p>{{prefs.workspace_name}} · Campaigns, contacts and smarter communication.</p></header>
+<main><nav class="quicknav"><a href="/">Dashboard</a><a href="/settings">Settings</a><a href="/billing">Billing</a><a href="/audiences">Audiences</a><a href="/analytics">Analytics</a><a href="/delivery">Delivery</a></nav><div class="notice"><strong>Delivery controls:</strong> Simulations never send email. The optional live pilot sends real email only after explicit confirmation. Dates are UTC. Keep this administrator interface private.</div>
 <div class="grid"><section><h2>Contacts</h2><div class="stat">{{contact_count}}</div><p class="muted">Saved email addresses · {{eligible}} eligible by recorded consent</p></section><section><h2>Campaigns</h2><div class="stat">{{campaign_count}}</div><p class="muted">Saved campaign drafts · <a href="/audiences">Manage audiences</a> · <a href="/delivery">Delivery simulations</a> · <a href="/delivery/test">SES test</a> · <a href="/live">Live pilot</a></p><p><a href="/segments">Segments</a> · <a href="/analytics">Analytics</a> · <a href="/provider-events">Provider events</a> · <a href="/export">Workspace export</a> · <a href="/workspace-requests">Workspace requests</a></p></section></div>
 <div class="grid"><section><h2>Add a contact</h2><p class="muted">Add only addresses you have permission to contact.</p>
 <form method="post" action="/contacts"><input type="hidden" name="csrf" value="{{session.csrf}}"><input type="email" name="email" required placeholder="Email address"><input name="name" placeholder="Name"><button>Add</button></form>
@@ -290,7 +303,7 @@ PAGE = """<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name=
 </section><section><h2>New campaign</h2><form class="stack" method="post" action="/campaigns">
 <input type="hidden" name="csrf" value="{{session.csrf}}"><label for="subject">Subject</label><input id="subject" name="subject" required maxlength="200" placeholder="Your subject line">
 <label for="scheduled">Planned UTC time (optional)</label><input id="scheduled" type="datetime-local" name="scheduled">
-<label for="body">Message</label><textarea id="body" name="body" maxlength="50000" required placeholder="Write your newsletter..."></textarea>
+<label for="body">Message</label><textarea id="body" name="body" maxlength="50000" required placeholder="Write your newsletter..."></textarea><p class="muted">New drafts use your saved subject prefix and signature. <a href="/settings">Edit defaults</a></p>
 <button>Save draft</button></form></section></div>
 <section><h2>Contacts <small>(latest 500)</small></h2><div style="overflow-x:auto"><table><thead><tr><th>Email</th><th>Name</th><th>Consent</th><th></th></tr></thead><tbody>
 {% for c in contacts %}<tr><td>{{c.email}}</td><td>{{c.name}}</td><td>{{c.effective_consent}}<form method="post" action="/contacts/{{c.id}}/consent"><input type="hidden" name="csrf" value="{{session.csrf}}"><select name="status"><option value="unknown">Unknown</option><option value="opted_in">Opted in</option><option value="unsubscribed">Unsubscribe</option></select><input name="note" placeholder="Consent source / evidence"><button>Update</button></form></td><td><form method="post" action="/contacts/{{c.id}}/delete"><input type="hidden" name="csrf" value="{{session.csrf}}"><button class="danger" aria-label="Delete {{c.email}}">Delete</button></form><form method="post" action="/contacts/{{c.id}}/unsubscribe-link"><input type="hidden" name="csrf" value="{{session.csrf}}"><button>Unsubscribe link</button></form></td></tr>{% else %}<tr><td colspan="4">No contacts yet.</td></tr>{% endfor %}
