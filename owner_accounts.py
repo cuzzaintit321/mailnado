@@ -11,6 +11,7 @@ import secrets
 from datetime import datetime,timezone,timedelta
 from flask import abort, redirect, render_template_string, request, session
 from werkzeug.security import generate_password_hash, check_password_hash
+from deployment_security import valid_public_base_url
 
 EMAIL=re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 TOKEN=re.compile(r"^[A-Za-z0-9_-]{30,128}$")
@@ -108,7 +109,7 @@ def register_owner(app,db):
         # Only explicitly configured private HTTPS instances can accept invite
         # links. Offline token issuance alone never exposes a public endpoint.
         if (os.getenv("OWNER_ACTIVATION_ENABLED")!="1" or
-            not os.getenv("PUBLIC_BASE_URL","").startswith("https://") or
+            not valid_public_base_url(os.getenv("PUBLIC_BASE_URL","")) or
             not TOKEN.fullmatch(token)):abort(404)
         with db() as c:
             valid=c.execute("""SELECT 1 FROM owner_activation WHERE token_hash=?
