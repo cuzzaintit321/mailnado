@@ -218,6 +218,8 @@ from provider_events import register_events
 register_events(app, db)
 from analytics import register_analytics
 register_analytics(app, db)
+from portability import register_portability
+register_portability(app, db)
 
 STYLE = """
 <style>

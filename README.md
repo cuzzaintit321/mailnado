@@ -70,3 +70,7 @@ Stop the application and simulation worker before restoring a database. Preserve
 ## Campaign analytics
 
 Visit /analytics for subscriber eligibility, suppression totals and per-campaign live delivery outcomes. Export aggregate reports from /analytics.csv. Imported provider events are distinguished from SES acceptance; simulation jobs are excluded. Open and click tracking are not yet implemented.
+
+## Data portability
+
+Authenticated administrators can download a consistent JSON workspace export at /export. It includes subscriber consent, suppressions, campaigns, templates, audience memberships, designs and delivery records. Credentials and unsubscribe tokens are excluded. Protect exported personal data. Use the database backup utility for restoration; JSON reimport is not implemented.
