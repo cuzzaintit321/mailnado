@@ -8,7 +8,9 @@ import argparse
 from pathlib import Path
 import sqlite3
 import tempfile
+import sys
 
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from backup import backup
 
 def inspect(path):
