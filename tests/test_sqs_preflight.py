@@ -56,6 +56,40 @@ class QueuePreflightTests(unittest.TestCase):
                 attrs["Policy"]=json.dumps(policy)
                 with self.assertRaises(ValueError):
                     check_queue(self.client(attrs),QUEUE,TOPIC)
+    def test_separate_permissive_allow_never_bypasses_safe_sns_statement(self):
+        for unsafe in (
+            {"Effect":"Allow","Principal":"*","Action":"sqs:SendMessage",
+             "Resource":QUEUE_ARN},
+            {"Effect":"Allow","Principal":{"Service":"sns.amazonaws.com"},
+             "Action":"sqs:SendMessage","Resource":QUEUE_ARN},
+            {"Effect":"Allow","Principal":"*","Action":"sqs:*",
+             "Resource":QUEUE_ARN},
+            {"Effect":"Allow","Principal":"*","Action":"*",
+             "Resource":QUEUE_ARN},
+            {"Effect":"Allow","Principal":{"AWS":"*"},"Action":"sqs:SendMessage",
+             "Resource":"*"},
+            {"Effect":"Allow","Principal":{"Service":"sns.amazonaws.com"},
+             "Action":"sqs:SendMessage","Resource":QUEUE_ARN,
+             "Condition":{"ArnEquals":{"aws:SourceArn":TOPIC},
+                          "StringEquals":{"aws:SourceAccount":"123456789012"}}}
+        ):
+            with self.subTest(unsafe=unsafe):
+                attrs=attributes()
+                policy=json.loads(attrs["Policy"])
+                policy["Statement"].append(unsafe)
+                attrs["Policy"]=json.dumps(policy)
+                with self.assertRaises(ValueError):
+                    check_queue(self.client(attrs),QUEUE,TOPIC)
+
+    def test_unrelated_non_send_permissions_do_not_bypass_required_sns_allow(self):
+        attrs=attributes()
+        policy=json.loads(attrs["Policy"])
+        policy["Statement"].append({"Effect":"Allow",
+            "Principal":{"AWS":"arn:aws:iam::123456789012:role/read-only"},
+            "Action":"sqs:GetQueueAttributes","Resource":QUEUE_ARN})
+        attrs["Policy"]=json.dumps(policy)
+        self.assertTrue(check_queue(self.client(attrs),QUEUE,TOPIC)["publisher_restricted_to_topic"])
+
     def test_invalid_redrive_and_cross_account_queue_denied(self):
         for count in (0,1,2,11):
             attrs=attributes()
