@@ -255,6 +255,10 @@ An optional SQS consumer (`docker compose --profile events up -d --build`) proce
 
 A persistent workspace-wide limit blocks password attempts after ten failures within a 15-minute window. This is a private-workspace safeguard, not a replacement for external rate limiting or MFA; a malicious client could temporarily lock out the administrator if the interface is exposed.
 
+## Production-mode fail-closed configuration
+
+`MAILNADO_DEPLOYMENT_MODE=production` now makes application startup reject unsafe cookie settings, short secrets, missing hashed administrator password, missing exact allowed hosts (`MAILNADO_TRUSTED_HOSTS`) and absent/mismatched HTTPS `PUBLIC_BASE_URL`. Production responses also include HSTS and Flask checks exact hostnames. Set trusted hosts to a comma-separated list of your deployment's real DNS names; **no wildcards**. This is a **basic config safety guard**, not reverse-proxy hardening, real TLS termination, tenant authorization or security certification. The private Compose file remains in `private` mode.
+
 ## Release preflight
 
 Run `python release_gate.py` (or `python release_gate.py --json`) to see blocking deployment configuration checks and external acceptance requirements. This offline tool is **intentionally incapable of certifying a production launch**: SES/SQS, public unsubscribe, tenant isolation, billing entitlement and security acceptance require separate end-to-end evidence. The isolated private Compose file explicitly forces live bulk sending, public forms, AI API requests and simulation workers off even if a stale environment file contains enabled flags.

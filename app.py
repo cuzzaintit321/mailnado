@@ -8,6 +8,8 @@ app = Flask(__name__)
 app.secret_key = os.environ["SECRET_KEY"]
 app.config.update(MAX_CONTENT_LENGTH=2 * 1024 * 1024, SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Strict", SESSION_COOKIE_SECURE=os.getenv("COOKIE_SECURE") == "1")
 app.permanent_session_lifetime = timedelta(hours=8)
+from deployment_security import configure as configure_security
+configure_security(app, os.environ)
 DB = os.getenv("DB_PATH", "mailnado.db")
 
 def db():
@@ -71,6 +73,8 @@ def headers(response):
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["Referrer-Policy"] = "no-referrer"
     response.headers["Cache-Control"] = "no-store"
+    if os.getenv("MAILNADO_DEPLOYMENT_MODE")=="production":
+        response.headers["Strict-Transport-Security"]="max-age=31536000; includeSubDomains"
     return response
 
 with db() as c:

@@ -3,7 +3,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
-COPY app.py audience.py delivery.py ses_test.py designer.py scheduler.py live.py signup.py provider_events.py analytics.py portability.py segments.py event_worker.py billing.py branding.py settings.py live_queue.py live_queue_worker.py contact_profiles.py experiments.py personalization.py landing_pages.py preflight.py automation.py block_editor.py engagement.py conversions.py automation_worker.py api_integrations.py audit_log.py ai_writer.py social_planner.py admin_mfa.py .
+COPY app.py audience.py delivery.py ses_test.py designer.py scheduler.py live.py signup.py provider_events.py analytics.py portability.py segments.py event_worker.py billing.py branding.py settings.py live_queue.py live_queue_worker.py contact_profiles.py experiments.py personalization.py landing_pages.py preflight.py automation.py block_editor.py engagement.py conversions.py automation_worker.py api_integrations.py audit_log.py ai_writer.py social_planner.py admin_mfa.py deployment_security.py release_gate.py .
 COPY static/ ./static/
 RUN useradd --create-home mailnado && mkdir /data && chown mailnado:mailnado /data
 USER mailnado

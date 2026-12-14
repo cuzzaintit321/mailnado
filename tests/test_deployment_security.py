@@ -1,0 +1,27 @@
+import unittest
+from deployment_security import validate, trusted_hosts
+class DeploymentSecurityTests(unittest.TestCase):
+    def setUp(self):
+        self.good={
+            "MAILNADO_DEPLOYMENT_MODE":"production","COOKIE_SECURE":"1",
+            "SECRET_KEY":"X"*64,"ADMIN_PASSWORD_HASH":"scrypt:mock",
+            "MAILNADO_TRUSTED_HOSTS":"mail.example.com",
+            "PUBLIC_BASE_URL":"https://mail.example.com"
+        }
+    def test_private_mode_is_unchanged(self):
+        self.assertEqual(validate({"MAILNADO_DEPLOYMENT_MODE":"private"}),[])
+    def test_production_exact_valid(self):
+        self.assertEqual(validate(self.good),["mail.example.com"])
+    def test_reject_missing_or_insecure_production(self):
+        for key,value in (
+            ("COOKIE_SECURE","0"),("SECRET_KEY","short"),
+            ("ADMIN_PASSWORD_HASH","plaintext"),("MAILNADO_TRUSTED_HOSTS","*.example.com"),
+            ("PUBLIC_BASE_URL","http://mail.example.com"),
+            ("PUBLIC_BASE_URL","https://elsewhere.example.com"),
+        ):
+            cfg=dict(self.good)
+            cfg[key]=value
+            with self.subTest(key=key,value=value):
+                with self.assertRaises(ValueError):validate(cfg)
+    def test_reject_invalid_mode(self):
+        with self.assertRaises(ValueError):validate({"MAILNADO_DEPLOYMENT_MODE":"unknown"})
