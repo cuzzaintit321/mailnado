@@ -5,14 +5,32 @@ rejects insecure cookies, short secrets, untrusted Host, and missing public URL.
 This guards deployment configuration; does not certify the application secure.
 """
 import re
+import ipaddress
 from urllib.parse import urlsplit
 
 HOST=re.compile(r"^[a-z0-9][a-z0-9.-]{0,252}$")
 
+def public_dns_host(host):
+    """Allow public DNS-style hostnames, not loopback/IP/private host aliases."""
+    if not host or len(host)>253 or host.endswith(".") or "." not in host:
+        return False
+    if not HOST.fullmatch(host):
+        return False
+    labels=host.split(".")
+    if any(not label or len(label)>63 or label.startswith("-") or label.endswith("-") for label in labels):
+        return False
+    if labels[-1].isdigit() or host.endswith((".local", ".localhost", ".internal", ".test", ".invalid")):
+        return False
+    try:
+        ipaddress.ip_address(host)
+        return False
+    except ValueError:
+        return True
+
 def trusted_hosts(env):
     raw=env.get("MAILNADO_TRUSTED_HOSTS","")
     entries=[h.strip().lower() for h in raw.split(",")]
-    if not entries or len(entries)>10 or any(not HOST.fullmatch(h) or "*" in h or ".." in h for h in entries):
+    if not entries or len(entries)>10 or any(not public_dns_host(h) for h in entries):
         raise ValueError("Production requires 1–10 exact MAILNADO_TRUSTED_HOSTS; no wildcards")
     return entries
 
@@ -37,7 +55,7 @@ def validate(env):
         failures.append(str(exc))
     try:
         p=urlsplit(env.get("PUBLIC_BASE_URL",""))
-        if p.scheme!="https" or not p.hostname or p.username or p.password or p.fragment:
+        if (p.scheme!="https" or not public_dns_host(p.hostname) or p.username or p.password\n                or p.fragment or p.query or p.path not in ("", "/") or p.port not in (None, 443)):
             failures.append("PUBLIC_BASE_URL must be valid public HTTPS")
         elif p.hostname.lower() not in hosts:
             failures.append("PUBLIC_BASE_URL hostname must be trusted")
