@@ -54,16 +54,16 @@ def send(intake_db,request_id,token_file,*,origin,sender,region,
         raise ValueError("A validated public HTTPS origin is required")
     if not isinstance(sender,str) or len(sender)>254 or not EMAIL.fullmatch(sender):
         raise ValueError("Verified SES sender email required")
-    if not isinstance(region,str) or not re.fullmatch(r"[a-z]{2}(-gov)?-[a-z]+-\\d",region):
+    if not isinstance(region,str) or not re.fullmatch(r"[a-z]{2}(-gov)?-[a-z]+-\d",region):
         raise ValueError("Valid AWS SES region required")
     recipient=_verified_owner(intake_db,request_id)
     token=_read_token(token_file)
     # SESv2 SendEmail returns only a MessageId; do not log token, link,
     # provider request bodies or customer PII in operator output.
     url=origin.rstrip("/")+"/activate-owner/"+token
-    body=("Your MailNado workspace invitation is ready.\\n\\n"
-          "Open the private activation link to choose your password:\\n"
-          +url+"\\n\\nThis link expires 24 hours after issuance. "
+    body=("Your MailNado workspace invitation is ready.\n\n"
+          "Open the private activation link to choose your password:\n"
+          +url+"\n\nThis link expires 24 hours after issuance. "
           "If you did not request this account, ignore this email.")
     if client is None:
         import boto3
