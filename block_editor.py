@@ -1,7 +1,7 @@
-"""Server-rendered safe email block composer and HTML export.
+"""Safe email block composer and HTML export. Approved SES queues may snapshot blocks.
 
-Supports text, heading, HTTPS button, divider. Saved preview/export only;
-does not silently replace approved plain-text SES payloads.
+No draft block edit changes an already prepared queue; HTML is added only after
+explicit operator approval. Plain text remains the accessible fallback.
 """
 import re
 from html import escape
@@ -24,7 +24,7 @@ def valid_block(kind, text, url):
     if kind=="divider":return "divider","",""
     return kind,text.strip(),url if kind=="button" else ""
 
-def render_blocks(blocks, subject, theme="ocean"):
+def render_blocks(blocks, subject, theme="ocean", footer=None):
     color=COLORS.get(theme)
     if not color:raise ValueError("Invalid theme")
     rows=[]
@@ -44,6 +44,17 @@ def render_blocks(blocks, subject, theme="ocean"):
         rows.append('<tr><td style="padding:14px 26px">'+content+'</td></tr>')
     if not rows:rows=['<tr><td style="padding:28px;color:#64748b">Add a content block to begin.</td></tr>']
     title=escape(subject)
+    if footer is None:
+        footer_html=("Preview only. Sender identity, legal address, unsubscribe and "
+                     "provider configuration are required for live campaign delivery.")
+    else:
+        address=footer["address"]
+        unsubscribe=footer["unsubscribe"]
+        if not isinstance(address,str) or not address.strip() or not valid_url(unsubscribe):
+            raise ValueError("Live HTML footer requires address and HTTPS unsubscribe")
+        footer_html=(escape(address).replace("\\n","<br>")+
+                     '<br><a href="'+escape(unsubscribe,quote=True)+
+                     '" style="color:#155e75">Unsubscribe</a>')
     return ('<!doctype html><html lang="en"><head><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width,initial-scale=1"></head>'
             '<body style="background:#e9eef5;font-family:Arial,Helvetica,sans-serif;margin:0;padding:25px 8px">'
@@ -55,8 +66,7 @@ def render_blocks(blocks, subject, theme="ocean"):
             'line-height:1.2;margin:0">'+title+'</h1></td></tr>'
             +''.join(rows)+
             '<tr><td style="padding:24px 26px;color:#64748b;font-size:12px">'
-            'Preview only. Sender identity, legal address, unsubscribe and provider configuration '
-            'are required for live campaign delivery.</td></tr></table></body></html>')
+            footer_html+'</td></tr></table></body></html>')
 
 def initialize(db):
     with db() as c:
@@ -101,8 +111,7 @@ def register_block_editor(app,db):
             @media(max-width:850px){.grid{grid-template-columns:1fr}iframe{min-height:550px}}</style></head>
             <body><main class="shell"><a href="/">← Dashboard</a>
             <h1>Block email editor</h1><p>Build a responsive HTML newsletter from safe components.
-            This editor produces a preview and HTML export only; existing SES delivery
-            continues using the separately approved plain-text campaign body.</p>
+            This editor previews and exports HTML. Preparing a new campaign queue snapshots its saved blocks.\n            Only an explicitly approved live queue may deliver that HTML alongside the plain-text body;\n            later edits never alter a queued campaign.</p>
             <div class="grid"><div>
             <section><h2>{{draft.subject}}</h2><p>Drag-free block composition with move controls.</p>
             <form method="post" action="/campaigns/{{draft.id}}/blocks/theme">
