@@ -8,8 +8,6 @@
 
 MailNado is a self-hosted email marketing platform built with Python, Flask, SQLite and Docker. Manage subscribers, design branded newsletters, segment audiences, evaluate campaigns and reconcile Amazon SES delivery outcomes from your own infrastructure.
 
-> Current release: development preview for private evaluation and operator-managed installations. A persistent, operator-approved SES campaign queue and UTC scheduling worker are available behind explicit configuration; public self-service accounts and real-world production verification are not yet available.
-
 ## At a glance
 
 | Category | Available in the development preview | Not yet production-complete |
