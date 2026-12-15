@@ -1,4 +1,4 @@
-import os, sqlite3, csv, io, secrets, re
+import os, sqlite3, csv, io, secrets, re, hashlib
 from flask import Flask, request, redirect, render_template_string, session, abort
 from werkzeug.security import check_password_hash
 from datetime import timedelta
@@ -19,6 +19,10 @@ def db():
 
 with db() as connection:
     connection.executescript("""
+    CREATE TABLE IF NOT EXISTS revoked_logins (
+        fingerprint TEXT PRIMARY KEY, expires INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS revoked_logins_expiry ON revoked_logins(expires);
     CREATE TABLE IF NOT EXISTS contacts (
         id INTEGER PRIMARY KEY, email TEXT NOT NULL UNIQUE, name TEXT NOT NULL DEFAULT ''
     );
@@ -59,6 +63,14 @@ def guard():
     # public and health endpoints. Untrusted Host must never bypass auth routing.
     if app.config.get("TRUSTED_HOSTS"):
         _ = request.host
+    if session.get("auth"):
+        fingerprint = hashlib.sha256(session.get("csrf", "").encode()).hexdigest()
+        with db() as connection:
+            revoked = connection.execute(
+                "SELECT 1 FROM revoked_logins WHERE fingerprint=?", (fingerprint,)
+            ).fetchone()
+        if revoked or session.get("absolute_expiry", float("inf")) <= time.time():
+            session.clear()
     session.setdefault("csrf", secrets.token_hex(32))
     if request.endpoint in ("stripe_webhook", "static") or request.path == "/healthz" or request.path.startswith("/api/v1/"):
         return None
@@ -77,7 +89,7 @@ def guard():
         if not authorize(db,session,request.endpoint,request.method):
             abort(403)
     if request.method == "POST" and not secrets.compare_digest(
-        request.form.get("csrf", ""), session.get("csrf", "")
+        request.form.get("csrf", "").encode(), session.get("csrf", "").encode()
     ):
         abort(403)
 
@@ -139,12 +151,19 @@ def login():
                 from team_access import credential_version
                 session["viewer_id"]=viewer_id
                 session["viewer_version"]=credential_version(db,viewer_id)
+            session["absolute_expiry"] = int(time.time() + app.permanent_session_lifetime.total_seconds())
             session.permanent = True
             return redirect("/")
     return render_template_string(LOGIN,mfa_required=bool(os.getenv("ADMIN_TOTP_SECRET","").strip()))
 
 @app.post("/logout")
 def logout():
+    fingerprint = hashlib.sha256(session["csrf"].encode()).hexdigest()
+    now = int(time.time())
+    with db() as connection:
+        connection.execute("DELETE FROM revoked_logins WHERE expires <= ?", (now,))
+        connection.execute("INSERT OR REPLACE INTO revoked_logins VALUES (?, ?)",
+                           (fingerprint, now + int(app.permanent_session_lifetime.total_seconds()) + 1))
     session.clear()
     return redirect("/login")
 
