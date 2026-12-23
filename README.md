@@ -4,9 +4,25 @@
 
 # MailNado
 
+[![Automated checks](https://github.com/cuzzaintit321/mailnado/actions/workflows/ci.yml/badge.svg)](https://github.com/cuzzaintit321/mailnado/actions/workflows/ci.yml)
+
 **Own your audience. Control your infrastructure. Build better campaigns.**
 
 MailNado is a self-hosted email marketing platform built with Python, Flask, SQLite and Docker. Manage subscribers, design branded newsletters, segment audiences, evaluate campaigns and reconcile Amazon SES delivery outcomes from your own infrastructure.
+
+## Engineering overview
+
+A consent-aware email operations platform separating contact management, campaign composition, queue approval, provider delivery and event reconciliation. Simulation, private evaluation and paid-provider acceptance are distinct deployment modes; the release checklist is the authority for remaining commercial gates.
+
+**Source map**
+
+- [`app.py`](app.py) — Flask application.
+- [`audience.py`](audience.py) — Audience logic.
+- [`live_queue.py`](live_queue.py) — Delivery queue.
+- [`provider_events.py`](provider_events.py) — Event reconciliation.
+- [`release_gate.py`](release_gate.py) — Release preflight.
+- [`RELEASE.md`](RELEASE.md) — Acceptance requirements.
+- [`tests`](tests) — Regression suite.
 
 ## At a glance
 
