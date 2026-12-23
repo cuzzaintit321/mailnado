@@ -1,6 +1,6 @@
 import unittest
 from test_workspace import app,db
-from portability import snapshot,TABLES
+from portability import snapshot
 
 class AuditAndExportTests(unittest.TestCase):
     def test_audit_records_route_not_private_values(self):

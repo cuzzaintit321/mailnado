@@ -2,7 +2,7 @@ import os
 import unittest
 from unittest.mock import patch
 from test_workspace import app, db
-from landing_pages import make_hash, confirm, _request_confirmation
+from landing_pages import make_hash, confirm
 
 class LandingPageTests(unittest.TestCase):
     def setUp(self):

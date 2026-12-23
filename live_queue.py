@@ -1,5 +1,8 @@
 """Opt-in durable SES queue. Unknown results are never retried automatically."""
-import os,sqlite3,secrets,json
+import os
+import sqlite3
+import secrets
+import json
 from datetime import datetime,timezone
 from deployment_security import valid_public_base_url
 from email.message import EmailMessage
@@ -85,8 +88,8 @@ def approve(db,qid):
     if not enabled() or not limit():raise PermissionError("Live queue disabled")
     from plan_entitlements import allowance
     with db() as c:
+        c.execute("BEGIN IMMEDIATE")
         if allowance(c)==0:raise PermissionError("Subscription unavailable or plan limit missing")
-    with db() as c:
         if c.execute("UPDATE campaign_queues SET state='approved' WHERE id=? AND state='pending'",(qid,)).rowcount!=1:
             raise ValueError("Not pending")
 
@@ -242,6 +245,7 @@ def register_live_queue(app,db):
                 WHERE j.state='attempting' AND a.status='attempting'
                 AND a.created_at <= datetime('now','-15 minutes')""").fetchone()[0]
         return render_template_string("""<!doctype html><html lang="en"><meta charset="utf-8">
+        <meta name="viewport" content="width=device-width,initial-scale=1">
         <title>Campaign queue · MailNado</title><style>
         body{font:15px/1.6 system-ui;background:#0b1020;color:#eaf1ff;max-width:1000px;margin:32px auto;padding:20px}
         section{background:#152238;border:1px solid #30445d;border-radius:14px;padding:22px;margin:18px 0}

@@ -1,5 +1,5 @@
 import unittest
-from deployment_security import validate, trusted_hosts, valid_public_base_url
+from deployment_security import validate, valid_public_base_url
 class DeploymentSecurityTests(unittest.TestCase):
     def setUp(self):
         self.good={

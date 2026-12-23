@@ -30,6 +30,8 @@ services:
       - ALL
     security_opt:
       - no-new-privileges:true
+    mem_limit: 512m
+    pids_limit: 128
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "python", "-c", "import os,urllib.parse,urllib.request; host=urllib.parse.urlsplit(os.environ['PUBLIC_BASE_URL']).hostname; req=urllib.request.Request('http://127.0.0.1:8000/healthz',headers={'Host':host}); urllib.request.urlopen(req,timeout=4).read()"]
@@ -60,6 +62,10 @@ services:
       - ALL
     security_opt:
       - no-new-privileges:true
+    mem_limit: 256m
+    pids_limit: 64
+    healthcheck:
+      disable: true
     restart: unless-stopped
     depends_on:
       mailnado:
@@ -86,6 +92,10 @@ services:
       - ALL
     security_opt:
       - no-new-privileges:true
+    mem_limit: 256m
+    pids_limit: 64
+    healthcheck:
+      disable: true
     restart: unless-stopped
     depends_on:
       mailnado:
@@ -113,6 +123,10 @@ services:
       - ALL
     security_opt:
       - no-new-privileges:true
+    mem_limit: 256m
+    pids_limit: 64
+    healthcheck:
+      disable: true
     restart: unless-stopped
     depends_on:
       mailnado:
@@ -137,6 +151,10 @@ services:
       - ALL
     security_opt:
       - no-new-privileges:true
+    mem_limit: 256m
+    pids_limit: 64
+    healthcheck:
+      disable: true
     restart: "no"
   caddy:
     image: caddy:2-alpine
@@ -159,6 +177,8 @@ services:
       - NET_BIND_SERVICE
     security_opt:
       - no-new-privileges:true
+    mem_limit: 256m
+    pids_limit: 64
     restart: unless-stopped
     depends_on:
       mailnado:

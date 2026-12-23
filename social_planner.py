@@ -2,7 +2,8 @@
 
 Never posts to external platforms without separately authorized OAuth integrations.
 """
-import csv,io,re
+import csv
+import io
 from datetime import datetime
 from flask import abort,redirect,render_template_string,request,Response
 
@@ -99,7 +100,8 @@ def register_social(app,db):
         writer.writerow(["id","platform","text","scheduled_utc","state"])
         for row in posts:
             values=list(row)
-            values[2]="'"+values[2] if values[2].lstrip().startswith(("=","+","-","@")) else values[2]
+            if isinstance(values[2],str) and (values[2].lstrip().startswith(("=","+","-","@")) or values[2].lstrip(" ").startswith(("\t","\r","\n"))):
+                values[2]="'"+values[2]
             writer.writerow(values)
         return Response(out.getvalue(),mimetype="text/csv",headers={
             "Content-Disposition":"attachment; filename=mailnado-social-calendar.csv"})

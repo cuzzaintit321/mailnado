@@ -7,8 +7,8 @@ Verification downloads to a temporary isolated location, checks SHA-256 and
 SQLite integrity, and NEVER replaces the live workspace DB.
 """
 import argparse
+from contextlib import closing
 import hashlib
-import os
 from pathlib import Path
 import re
 import sqlite3
@@ -44,7 +44,7 @@ def checksum(path):
     return digest.hexdigest()
 
 def integrity(path):
-    with sqlite3.connect("file:" + str(Path(path).resolve()) + "?mode=ro", uri=True) as c:
+    with closing(sqlite3.connect("file:" + str(Path(path).resolve()) + "?mode=ro", uri=True)) as c:
         if c.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
             raise RuntimeError("Backup SQLite integrity check failed")
         count = c.execute("""SELECT COUNT(*) FROM sqlite_master

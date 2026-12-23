@@ -5,7 +5,8 @@ profile. No network calls, no sending credentials, no automatic live delivery.
 """
 import logging
 import os
-import time
+import signal
+import threading
 from automation import process_due
 
 def tick(db,now=None):
@@ -18,14 +19,17 @@ def main():
     if os.getenv("AUTOMATION_SIMULATION_WORKER")!="1":
         raise SystemExit("Worker disabled. Set AUTOMATION_SIMULATION_WORKER=1 to run simulations.")
     logging.basicConfig(level=logging.INFO)
-    while True:
+    stop_event = threading.Event()
+    for sig in (signal.SIGTERM, signal.SIGINT):
+        signal.signal(sig, lambda _signum, _frame: stop_event.set())
+    while not stop_event.is_set():
         try:
             result=tick(db)
             if any(result.values()):
                 logging.info("Automation simulation tick: %s", result)
         except Exception:
             logging.exception("Automation simulation worker tick failed")
-        time.sleep(30)
+        stop_event.wait(30)
 
 if __name__=="__main__":
     main()

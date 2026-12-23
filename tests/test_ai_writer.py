@@ -1,6 +1,8 @@
-import io,json,os,unittest
+import json
+import os
+import unittest
 from unittest.mock import patch
-from test_workspace import app,db
+from test_workspace import app
 from ai_writer import configured,compose_prompt,extract_text,request_draft,ENDPOINT
 
 class FakeTransport:

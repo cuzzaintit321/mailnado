@@ -107,7 +107,7 @@ def run(env,health=https_health,ses=ses_identity,stripe=stripe_access,
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--json",action="store_true",help="Print read-only results as JSON")
-    args=parser.parse_args()
+    parser.parse_args()
     result=run(os.environ)
     print(json.dumps(result,indent=2))
     return 0 if result["staging_probe_passed"] else 1

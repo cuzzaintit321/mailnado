@@ -15,7 +15,7 @@ random administrative bootstrap credential, and unique loopback port. No
 generated secret is printed. Failed requests are not marked provisioned.
 """
 import argparse
-import os
+from contextlib import closing
 from pathlib import Path
 import re
 import secrets
@@ -89,7 +89,7 @@ def run_once(database, parent, port_start, port_end, *, confirmed=False, on_resu
     parent=safe_parent(parent)
     # Never perform the security decision based on the browser caller or a
     # public request; this is an operator shell workflow against a local DB.
-    with sqlite3.connect(database,timeout=10) as c:
+    with closing(sqlite3.connect(database,timeout=10)) as c:
         c.row_factory=sqlite3.Row
         rows=c.execute("""SELECT id,organization FROM workspace_requests
             WHERE status='reviewed' AND verified_at!='' ORDER BY id LIMIT ?""",

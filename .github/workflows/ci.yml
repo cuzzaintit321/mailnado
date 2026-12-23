@@ -8,6 +8,22 @@ on:
 permissions:
   contents: read
 jobs:
+  lint-and-security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Run linter and static security checks
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install ruff bandit
+          ruff check .
+          bandit -c pyproject.toml -r . -ll
   dependency-audit:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -31,10 +47,15 @@ jobs:
       - name: Validate the production Compose topology without deploying
         run: |
           cp .env.production.example .env.production
-          trap 'rm -f .env.production' EXIT
+          cp .env.example .env
+          cp .env.example .env.private
+          trap 'rm -f .env.production .env .env.private' EXIT
           docker compose --env-file .env.production.example -f compose.production.yaml config --quiet
           docker compose --profile backup --env-file .env.production.example -f compose.production.yaml config --quiet
           docker compose --profile backup --profile live-sending --profile provider-events --profile billing-reconcile --env-file .env.production.example -f compose.production.yaml config --quiet
+          docker compose --env-file .env.example -f compose.yaml config --quiet
+          docker compose --env-file .env.example -f compose.private.yaml config --quiet
+          WORKSPACE_PORT=18096 SECRET_KEY=ci-workspace-test-only-key-0123456789abcdef ADMIN_PASSWORD_HASH=scrypt:ci-placeholder docker compose -f compose.workspace.yaml config --quiet
       - name: Verify disabled-by-default production mail service profiles
         run: |
           cp .env.production.example .env.production
@@ -100,7 +121,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install -r requirements.txt
-      - run: python -m unittest discover -s tests -v
+      - run: python -W error::ResourceWarning -m unittest discover -s tests -v
       - name: Check operator activation and staging CLIs
         run: |
           python scripts/deliver_owner_invite.py --help >/dev/null

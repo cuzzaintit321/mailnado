@@ -117,10 +117,9 @@ class QueuePreflightTests(unittest.TestCase):
         ):
             with self.subTest(bad=bad):
                 client=self.client(attributes())
-                original=client.get_queue_attributes.side_effect
-                client.get_queue_attributes.side_effect=lambda **kwargs: (
+                client.get_queue_attributes.side_effect=lambda bad_attrs=bad, **kwargs: (
                     {"Attributes":attributes()} if kwargs["QueueUrl"]==QUEUE
-                    else {"Attributes":bad})
+                    else {"Attributes":bad_attrs})
                 with self.assertRaises(ValueError):
                     check_queue(client,QUEUE,TOPIC)
 

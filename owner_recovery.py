@@ -125,6 +125,7 @@ def register_owner_recovery(app,db):
                     app.logger.warning("Owner recovery email delivery not verified")
             sent=True
         return render_template_string("""<!doctype html><html lang="en"><meta charset="utf-8">
+           <meta name="viewport" content="width=device-width,initial-scale=1">
            <meta name="referrer" content="no-referrer"><title>Recover owner password</title>
            <h1>Owner password recovery</h1>
            {% if sent %}<p>If an active owner account matches, reset instructions may arrive by email.</p>
@@ -149,6 +150,7 @@ def register_owner_recovery(app,db):
             session.clear()
             return redirect("/login",code=303)
         return render_template_string("""<!doctype html><html lang="en"><meta charset="utf-8">
+            <meta name="viewport" content="width=device-width,initial-scale=1">
             <meta name="referrer" content="no-referrer"><title>Reset owner password</title>
             <h1>Choose a new password</h1>
             <form method="post"><input type="hidden" name="csrf" value="{{session.csrf}}">

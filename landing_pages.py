@@ -9,9 +9,8 @@ import re
 import secrets
 import sqlite3
 from datetime import datetime, timezone, timedelta
-from urllib.parse import urlsplit
 from deployment_security import valid_public_base_url
-from flask import abort, redirect, render_template_string, request, session
+from flask import abort, redirect, render_template_string, request
 
 EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 SLUG = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")
@@ -206,6 +205,7 @@ def register_landing_pages(app,db):
                  (make_hash(token),)).fetchone()
         if not found:abort(404)
         return render_template_string("""<!doctype html><html lang="en"><meta charset="utf-8">
+          <meta name="viewport" content="width=device-width,initial-scale=1">
           <meta name="robots" content="noindex,nofollow"><title>Confirm subscription</title>"""+STYLE+"""
           <main><h1>Confirm your subscription</h1>
           <p>Confirm that you want to receive marketing emails.</p>
@@ -216,6 +216,7 @@ def register_landing_pages(app,db):
     def subscription_confirmed():
         if not public_enabled():abort(404)
         return render_template_string("""<!doctype html><html lang="en"><meta charset="utf-8">
+          <meta name="viewport" content="width=device-width,initial-scale=1">
           <meta name="robots" content="noindex,nofollow"><title>Subscribed</title>"""+STYLE+"""
           <main><h1>Subscription confirmed</h1><p>Thank you for subscribing.</p></main></html>""")
 
@@ -239,6 +240,7 @@ def register_landing_pages(app,db):
                 LEFT JOIN signup_pending s ON s.page_id=p.id
                 GROUP BY p.id ORDER BY p.id DESC LIMIT 100""").fetchall()
         return render_template_string("""<!doctype html><html lang="en"><meta charset="utf-8">
+        <meta name="viewport" content="width=device-width,initial-scale=1">
         <title>Landing pages · MailNado</title><style>
         body{background:#0b1020;color:#eff5ff;font:15px/1.6 system-ui;max-width:1000px;margin:30px auto;padding:20px}
         section{background:#142138;border:1px solid #34445f;border-radius:16px;padding:22px;margin:18px 0}

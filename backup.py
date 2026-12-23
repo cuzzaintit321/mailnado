@@ -1,5 +1,9 @@
 """Create a consistent SQLite backup without stopping the application."""
-import argparse, sqlite3, pathlib, os, tempfile
+import argparse
+import sqlite3
+import pathlib
+import os
+import tempfile
 from contextlib import closing
 
 def backup(source, destination):

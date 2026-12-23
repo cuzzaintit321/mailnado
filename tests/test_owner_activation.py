@@ -2,7 +2,7 @@ import os
 import unittest
 from unittest.mock import patch
 from test_workspace import app,db
-from owner_accounts import begin_invitation,activate,authenticate,owner_active,change_password
+from owner_accounts import begin_invitation,activate,authenticate,owner_active
 
 class OwnerActivationTests(unittest.TestCase):
     def setUp(self):

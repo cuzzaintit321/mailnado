@@ -1,3 +1,4 @@
+from contextlib import closing
 import os
 from pathlib import Path
 import sqlite3
@@ -14,15 +15,16 @@ class ApprovedDeployTests(unittest.TestCase):
         self.addCleanup(self.temp.cleanup)
         self.root=Path(self.temp.name)
         self.intake=self.root/"intake.db"
-        with sqlite3.connect(self.intake) as c:
-            c.execute("""CREATE TABLE workspace_requests(
-                id INTEGER PRIMARY KEY,email TEXT,organization TEXT,status TEXT,
-                verified_at TEXT,provision_slug TEXT NOT NULL DEFAULT '',
-                provision_port INTEGER NOT NULL DEFAULT 0)""")
-            c.executemany("""INSERT INTO workspace_requests
-                (id,email,organization,status,verified_at) VALUES(?,?,?,?,?)""",[
-                (1,"owner@example.test","Approved","reviewed","2026-12-14 12:00:00"),
-                (2,"unverified@example.test","Unverified","reviewed","")])
+        with closing(sqlite3.connect(self.intake)) as c:
+            with c:
+                c.execute("""CREATE TABLE workspace_requests(
+                    id INTEGER PRIMARY KEY,email TEXT,organization TEXT,status TEXT,
+                    verified_at TEXT,provision_slug TEXT NOT NULL DEFAULT '',
+                    provision_port INTEGER NOT NULL DEFAULT 0)""")
+                c.executemany("""INSERT INTO workspace_requests
+                    (id,email,organization,status,verified_at) VALUES(?,?,?,?,?)""",[
+                    (1,"owner@example.test","Approved","reviewed","2026-12-14 12:00:00"),
+                    (2,"unverified@example.test","Unverified","reviewed","")])
         self.workspaces=self.root/"workspaces"
         run_once(self.intake,self.workspaces,18401,18410,confirmed=True)
         self.private=self.root/"private-output"
@@ -73,8 +75,9 @@ class ApprovedDeployTests(unittest.TestCase):
         self.assertEqual(len(self.calls),1)
         self.assertFalse(self.token.exists())
     def test_port_mismatch_refuses_to_start(self):
-        with sqlite3.connect(self.intake) as c:
-            c.execute("UPDATE workspace_requests SET provision_port=18402 WHERE id=1")
+        with closing(sqlite3.connect(self.intake)) as c:
+            with c:
+                c.execute("UPDATE workspace_requests SET provision_port=18402 WHERE id=1")
         with self.assertRaises(ValueError):
             self.call()
         self.assertEqual(self.calls,[])

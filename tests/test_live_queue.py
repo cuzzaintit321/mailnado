@@ -1,4 +1,5 @@
-import os,unittest
+import os
+import unittest
 from email import policy
 from email.parser import BytesParser
 from unittest.mock import patch
@@ -8,7 +9,9 @@ ENV={"LIVE_QUEUE_ENABLED":"1","SES_FROM":"verified@example.com","AWS_REGION":"us
      "PUBLIC_BASE_URL":"https://mail.example.com","SENDER_POSTAL_ADDRESS":"Postal address",
      "LIVE_QUEUE_DAILY_LIMIT":"100"}
 class FakeSES:
-    def __init__(self,fail=False):self.sent=[];self.fail=fail
+    def __init__(self, fail=False):
+        self.sent = []
+        self.fail = fail
     def send_email(self,**kwargs):
         self.sent.append(kwargs)
         if self.fail:raise TimeoutError("SES outcome unknown")
@@ -94,8 +97,9 @@ class QueueTests(unittest.TestCase):
         self.assertIn("Unsubscribe:",msg.get_content())
 
     def test_uncertain_never_retries(self):
-        with patch.dict(os.environ,ENV):
-            approve(db,self.q);fake=FakeSES(True)
+        with patch.dict(os.environ, ENV):
+            approve(db, self.q)
+            fake = FakeSES(True)
             self.assertEqual(send_one(db,fake),"unknown")
             self.assertIsNone(send_one(db,fake))
             self.assertEqual(len(fake.sent),1)
@@ -107,8 +111,9 @@ class QueueTests(unittest.TestCase):
             self.assertEqual(send_one(db,fake),"suppressed")
             self.assertEqual(fake.sent,[])
     def test_cancel_before_send(self):
-        with patch.dict(os.environ,ENV):
-            approve(db,self.q);cancel(db,self.q)
+        with patch.dict(os.environ, ENV):
+            approve(db, self.q)
+            cancel(db, self.q)
             self.assertIsNone(claim(db))
     def test_page_private(self):
         self.assertEqual(app.test_client().get("/campaign-queue").status_code,302)

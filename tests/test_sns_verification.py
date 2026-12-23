@@ -2,7 +2,7 @@ import base64
 import unittest
 from datetime import datetime, timezone, timedelta
 from cryptography import x509
-from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import padding, rsa
 from cryptography.x509.oid import NameOID
 

@@ -3,7 +3,6 @@
 No consent changes, no tracking, and no outgoing mail.
 """
 import re
-import sqlite3
 from flask import abort, redirect, render_template_string, request
 
 KEY = re.compile(r"^[a-z][a-z0-9_]{0,39}$")
@@ -71,7 +70,7 @@ def register_profiles(app,db):
             if len(keys)!=len(values) or len(keys)>MAX_FIELDS or any(len(k)>40 for k in keys):
                 abort(400, "Invalid field count")
             try:
-                fields=validate_fields(zip(keys,values))
+                fields=validate_fields(zip(keys,values,strict=True))
                 tags=validate_tags(request.form.get("tags", ""))
             except ValueError as exc:
                 abort(400,str(exc))

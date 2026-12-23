@@ -1,7 +1,8 @@
-import io,unittest
+import io
+import unittest
 from datetime import datetime, timezone
 from test_workspace import db,app
-from engagement import ingest_csv,summaries
+from engagement import ingest_csv
 
 class EngagementTests(unittest.TestCase):
     def setUp(self):

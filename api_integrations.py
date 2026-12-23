@@ -116,6 +116,7 @@ def register_api(app,db):
             c.execute("INSERT INTO api_keys(name,token_hash,scopes) VALUES(?,?,?)",
                       (name,digest(token),",".join(sorted(scopes))))
         response=make_response(render_template_string("""<!doctype html><html lang="en"><meta charset="utf-8">
+         <meta name="viewport" content="width=device-width,initial-scale=1">
          <title>API key created</title><h1>API key created</h1>
          <p>Copy this key now; it cannot be retrieved again. Do not share or log it.</p>
          <pre>{{token}}</pre><a href="/integrations">Back to integrations</a>""",token=token))

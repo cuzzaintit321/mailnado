@@ -1,6 +1,10 @@
-import os, tempfile, unittest
+import atexit
+import os
+import tempfile
+import unittest
 from werkzeug.security import generate_password_hash
 tmp = tempfile.TemporaryDirectory()
+atexit.register(tmp.cleanup)
 os.environ.update(SECRET_KEY="test-only", ADMIN_PASSWORD_HASH=generate_password_hash("test-password"), DB_PATH=tmp.name+"/test.db")
 from app import app, db
 
@@ -31,6 +35,8 @@ class WorkspaceTest(unittest.TestCase):
         self.assertEqual(post(f"/campaigns/{campaign}/edit",subject="Updated",body="New body").status_code,302)
         self.assertIn(b"Updated",client.get("/").data)
         self.assertEqual(client.post("/templates",data={}).status_code,403)
+        self.assertEqual(post("/campaigns",subject="Line1\r\nBcc:evil@example.com",body="Body").status_code,400)
+        self.assertEqual(post(f"/campaigns/{campaign}/edit",subject="Line1\nLine2",body="Body").status_code,400)
         self.assertEqual(post(f"/campaigns/{campaign}/delete").status_code,302)
 
 if __name__ == "__main__":

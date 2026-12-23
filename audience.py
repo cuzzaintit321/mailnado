@@ -1,5 +1,5 @@
 import secrets
-from flask import request, session, redirect, abort, render_template_string
+from flask import request, redirect, abort, render_template_string
 
 def register_audience(app, db):
     with db() as c:

@@ -8,12 +8,12 @@ Its stdout is captured, validated, and written only to a new mode-0600 file.
 Never prints the token, starts services, or enables production sending.
 """
 import argparse
+from contextlib import closing
 import os
 from pathlib import Path
 import re
 import sqlite3
 import subprocess
-import sys
 
 try:
     from scripts.provision_workspace import ROOT, SLUG
@@ -31,7 +31,7 @@ def inspect(intake_db, request_id, workspace_root):
         raise ValueError("Trusted intake database and workspace root required")
     if not isinstance(request_id,int) or isinstance(request_id,bool) or request_id<=0:
         raise ValueError("Invalid application ID")
-    with sqlite3.connect(intake.resolve(strict=True),timeout=10) as c:
+    with closing(sqlite3.connect(intake.resolve(strict=True),timeout=10)) as c:
         c.row_factory=sqlite3.Row
         row=c.execute("""SELECT email,status,verified_at,provision_slug,provision_port
             FROM workspace_requests WHERE id=?""",(request_id,)).fetchone()
@@ -78,8 +78,12 @@ def running_handoff(intake_db, request_id, workspace_root, token_file, *,
         # No shell, no tty, no Docker start; stdout/stderr never reach logs.
         script=("import sqlite3,sys\n"
                 "from owner_accounts import begin_invitation\n"
+                "class _Conn(sqlite3.Connection):\n"
+                "    def __exit__(self,*exc):\n"
+                "        try:return super().__exit__(*exc)\n"
+                "        finally:self.close()\n"
                 "def db():\n"
-                "    c=sqlite3.connect('/data/mailnado.db')\n"
+                "    c=sqlite3.connect('/data/mailnado.db',factory=_Conn)\n"
                 "    c.row_factory=sqlite3.Row\n"
                 "    return c\n"
                 "print(begin_invitation(db,sys.argv[1]))\n")

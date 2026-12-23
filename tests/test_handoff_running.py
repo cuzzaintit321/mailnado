@@ -1,3 +1,4 @@
+from contextlib import closing
 import os
 from pathlib import Path
 import sqlite3
@@ -6,7 +7,7 @@ import tempfile
 import unittest
 
 from scripts.provision_queue import run_once
-from scripts.handoff_running import inspect, running_handoff
+from scripts.handoff_running import running_handoff
 
 class RunningHandoffTests(unittest.TestCase):
     def setUp(self):
@@ -14,16 +15,17 @@ class RunningHandoffTests(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         self.root=Path(self.tmp.name)
         self.intake=self.root/"intake.db"
-        with sqlite3.connect(self.intake) as c:
-            c.execute("""CREATE TABLE workspace_requests(
-                id INTEGER PRIMARY KEY,email TEXT,organization TEXT,status TEXT,
-                verified_at TEXT,provision_slug TEXT NOT NULL DEFAULT '',
-                provision_port INTEGER NOT NULL DEFAULT 0)""")
-            c.executemany("""INSERT INTO workspace_requests
-                (id,email,organization,status,verified_at) VALUES(?,?,?,?,?)""",[
-                (1,"good@example.test","Good Team","reviewed","2026-12-14 12:00:00"),
-                (2,"unverified@example.test","Bad Team","reviewed",""),
-                (3,"rejected@example.test","Rejected","declined","2026-12-14 12:00:00")])
+        with closing(sqlite3.connect(self.intake)) as c:
+            with c:
+                c.execute("""CREATE TABLE workspace_requests(
+                    id INTEGER PRIMARY KEY,email TEXT,organization TEXT,status TEXT,
+                    verified_at TEXT,provision_slug TEXT NOT NULL DEFAULT '',
+                    provision_port INTEGER NOT NULL DEFAULT 0)""")
+                c.executemany("""INSERT INTO workspace_requests
+                    (id,email,organization,status,verified_at) VALUES(?,?,?,?,?)""",[
+                    (1,"good@example.test","Good Team","reviewed","2026-12-14 12:00:00"),
+                    (2,"unverified@example.test","Bad Team","reviewed",""),
+                    (3,"rejected@example.test","Rejected","declined","2026-12-14 12:00:00")])
         self.workspaces=self.root/"workspaces"
         run_once(self.intake,self.workspaces,18001,18010,confirmed=True)
         self.safe=self.root/"private-tokens"
@@ -79,8 +81,9 @@ class RunningHandoffTests(unittest.TestCase):
             self.call(runner=malformed)
         self.assertFalse(self.output.exists())
     def test_port_tampering_and_symlinked_workspace_refused(self):
-        with sqlite3.connect(self.intake) as c:
-            c.execute("UPDATE workspace_requests SET provision_port=18004 WHERE id=1")
+        with closing(sqlite3.connect(self.intake)) as c:
+            with c:
+                c.execute("UPDATE workspace_requests SET provision_port=18004 WHERE id=1")
         with self.assertRaises(ValueError):
             self.call()
         self.assertEqual(self.calls,[])

@@ -20,16 +20,16 @@ class BrandingTests(unittest.TestCase):
         self.assertIn('rel="icon"',html)
 
     def test_icon_is_served(self):
-        result=app.test_client().get("/static/mailnado-icon.webp")
-        self.assertEqual(result.status_code,200)
-        self.assertGreater(len(result.data),1000)
-        self.assertEqual(result.mimetype,"image/webp")
+        with app.test_client().get("/static/mailnado-icon.webp") as result:
+            self.assertEqual(result.status_code,200)
+            self.assertGreater(len(result.data),1000)
+            self.assertEqual(result.mimetype,"image/webp")
 
     def test_new_favicon_is_png(self):
-        result=app.test_client().get("/static/mailnado-favicon.png")
-        self.assertEqual(result.status_code,200)
-        self.assertEqual(result.mimetype,"image/png")
-        self.assertTrue(result.data.startswith(b"\x89PNG\r\n\x1a\n"))
+        with app.test_client().get("/static/mailnado-favicon.png") as result:
+            self.assertEqual(result.status_code,200)
+            self.assertEqual(result.mimetype,"image/png")
+            self.assertTrue(result.data.startswith(b"\x89PNG\r\n\x1a\n"))
 
     def test_non_html_unchanged(self):
         response=app.test_client().get("/healthz")

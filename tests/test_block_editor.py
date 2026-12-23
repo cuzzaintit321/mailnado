@@ -42,6 +42,7 @@ class BlockEditorTests(unittest.TestCase):
         self.assertEqual(exported.status_code,200)
         self.assertIn(b"Second",exported.data)
         self.assertEqual(exported.headers["Content-Disposition"].split(";")[0],"attachment")
+        self.assertEqual(exported.headers.get("Content-Security-Policy"),"sandbox")
         self.assertEqual(self.post(f"{path}/{ids[0]}/delete").status_code,303)
     def test_auth_csrf_and_invalid_button(self):
         path=f"/campaigns/{self.cid}/blocks"

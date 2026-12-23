@@ -1,3 +1,4 @@
+from contextlib import closing
 import os
 from pathlib import Path
 import sqlite3
@@ -13,13 +14,14 @@ class InviteDeliveryTests(unittest.TestCase):
         self.addCleanup(self.temp.cleanup)
         self.root=Path(self.temp.name)
         self.intake=self.root/"intake.db"
-        with sqlite3.connect(self.intake) as c:
-            c.execute("""CREATE TABLE workspace_requests(
-                id INTEGER PRIMARY KEY,email TEXT,status TEXT,verified_at TEXT)""")
-            c.executemany("INSERT INTO workspace_requests VALUES (?,?,?,?)",[
-                (1,"verified@example.test","provisioned","2026-12-14 12:00:00"),
-                (2,"unverified@example.test","provisioned",""),
-                (3,"rejected@example.test","declined","2026-12-14 12:00:00")])
+        with closing(sqlite3.connect(self.intake)) as c:
+            with c:
+                c.execute("""CREATE TABLE workspace_requests(
+                    id INTEGER PRIMARY KEY,email TEXT,status TEXT,verified_at TEXT)""")
+                c.executemany("INSERT INTO workspace_requests VALUES (?,?,?,?)",[
+                    (1,"verified@example.test","provisioned","2026-12-14 12:00:00"),
+                    (2,"unverified@example.test","provisioned",""),
+                    (3,"rejected@example.test","declined","2026-12-14 12:00:00")])
         self.secure=self.root/"private"
         self.secure.mkdir(mode=0o700)
         self.token=self.secure/"owner.token"

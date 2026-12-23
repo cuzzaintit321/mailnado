@@ -1,20 +1,41 @@
-import os, sqlite3, csv, io, secrets, re, hashlib
-from flask import Flask, request, redirect, render_template_string, session, abort
-from werkzeug.security import check_password_hash
-from datetime import timedelta
+import csv
+import hashlib
+import io
+import os
+import re
+import secrets
+import sqlite3
 import time
+from datetime import timedelta
+
+from flask import Flask, abort, redirect, render_template_string, request, session
+from werkzeug.security import check_password_hash
+
+from deployment_security import configure as configure_security
 
 app = Flask(__name__)
 app.secret_key = os.environ["SECRET_KEY"]
 app.config.update(MAX_CONTENT_LENGTH=2 * 1024 * 1024, SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Strict", SESSION_COOKIE_SECURE=os.getenv("COOKIE_SECURE") == "1")
 app.permanent_session_lifetime = timedelta(hours=8)
-from deployment_security import configure as configure_security
 configure_security(app, os.environ)
 DB = os.getenv("DB_PATH", "mailnado.db")
 
+
+class _ManagedConnection(sqlite3.Connection):
+    """Ensure context-managed SQLite connections always close on exit."""
+
+    def __exit__(self, exc_type, exc_val, exc_tb):
+        try:
+            return super().__exit__(exc_type, exc_val, exc_tb)
+        finally:
+            self.close()
+
+
 def db():
-    connection = sqlite3.connect(DB)
+    connection = sqlite3.connect(DB, timeout=15.0, factory=_ManagedConnection)
     connection.row_factory = sqlite3.Row
+    connection.execute("PRAGMA busy_timeout=5000")
+    connection.execute("PRAGMA foreign_keys=ON")
     return connection
 
 with db() as connection:
@@ -69,7 +90,13 @@ def guard():
             revoked = connection.execute(
                 "SELECT 1 FROM revoked_logins WHERE fingerprint=?", (fingerprint,)
             ).fetchone()
-        if revoked or session.get("absolute_expiry", float("inf")) <= time.time():
+        expiry = session.get("absolute_expiry")
+        if (
+            revoked
+            or not isinstance(expiry, (int, float))
+            or isinstance(expiry, bool)
+            or expiry <= time.time()
+        ):
             session.clear()
     session.setdefault("csrf", secrets.token_hex(32))
     if request.endpoint in ("stripe_webhook", "static") or request.path == "/healthz" or request.path.startswith("/api/v1/"):
@@ -88,7 +115,7 @@ def guard():
             abort(403)
         if not authorize(db,session,request.endpoint,request.method):
             abort(403)
-    if request.method == "POST" and not secrets.compare_digest(
+    if request.method in ("POST", "PUT", "PATCH", "DELETE") and not secrets.compare_digest(
         request.form.get("csrf", "").encode(), session.get("csrf", "").encode()
     ):
         abort(403)
@@ -99,9 +126,34 @@ def headers(response):
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["Referrer-Policy"] = "no-referrer"
     response.headers["Cache-Control"] = "no-store"
+    response.headers.setdefault(
+        "Content-Security-Policy",
+        "default-src 'self'; script-src 'none'; object-src 'none'; "
+        "style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
+        "base-uri 'self'; frame-ancestors 'none'",
+    )
+    response.headers.setdefault(
+        "Permissions-Policy",
+        "camera=(), microphone=(), geolocation=()",
+    )
     if os.getenv("MAILNADO_DEPLOYMENT_MODE")=="production":
         response.headers["Strict-Transport-Security"]="max-age=31536000; includeSubDomains"
     return response
+
+
+@app.errorhandler(500)
+def internal_error(error):
+    app.logger.exception("Unhandled application error on %s", request.path)
+    if request.path.startswith("/api/v1/"):
+        return {"error": "Internal Server Error", "message": "An unexpected error occurred."}, 500
+    return (
+        "<!doctype html><html lang='en'><meta charset='utf-8'>"
+        "<meta name='viewport' content='width=device-width,initial-scale=1'>"
+        "<title>Server Error · MailNado</title>"
+        "<h1>Internal Server Error</h1>"
+        "<p>An unexpected error occurred. Please try again later.</p></html>",
+        500,
+    )
 
 with db() as c:
     c.execute("CREATE TABLE IF NOT EXISTS login_limits (bucket TEXT PRIMARY KEY, failures INTEGER NOT NULL, expires INTEGER NOT NULL)")
@@ -158,7 +210,7 @@ def login():
 
 @app.post("/logout")
 def logout():
-    fingerprint = hashlib.sha256(session["csrf"].encode()).hexdigest()
+    fingerprint = hashlib.sha256(session.get("csrf", "").encode()).hexdigest()
     now = int(time.time())
     with db() as connection:
         connection.execute("DELETE FROM revoked_logins WHERE expires <= ?", (now,))
@@ -225,7 +277,7 @@ def delete_contact(contact_id):
 def add_campaign():
     subject = request.form.get("subject", "").strip()
     body = request.form.get("body", "").strip()
-    if not subject or not body or len(subject) > 200 or len(body) > 50000:
+    if not subject or not body or len(subject) > 200 or len(body) > 50000 or any(c in subject for c in "\r\n\x00"):
         abort(400, "Subject and body required; size limits apply")
     scheduled = request.form.get("scheduled", "")[:30]
     prefs = read_preferences(db)
@@ -264,7 +316,7 @@ def consent(contact_id):
 def campaign_fields():
     subject = request.form.get("subject", "").strip()
     body = request.form.get("body", "").strip()
-    if not subject or not body or len(subject) > 200 or len(body) > 50000:
+    if not subject or not body or len(subject) > 200 or len(body) > 50000 or any(c in subject for c in "\r\n\x00"):
         abort(400, "Invalid subject or body")
     return subject, body
 
@@ -303,10 +355,15 @@ def edit_campaign(campaign_id):
 @app.post("/campaigns/<int:campaign_id>/delete")
 def delete_campaign(campaign_id):
     with db() as connection:
-        connection.execute("DELETE FROM designs WHERE campaign_id=?", (campaign_id,))
-        connection.execute("DELETE FROM email_blocks WHERE campaign_id=?", (campaign_id,))
-        connection.execute("DELETE FROM email_block_themes WHERE campaign_id=?", (campaign_id,))
-        connection.execute("DELETE FROM campaigns WHERE id=? AND status='draft'", (campaign_id,))
+        connection.execute("BEGIN IMMEDIATE")
+        deleted = connection.execute(
+            "DELETE FROM campaigns WHERE id=? AND status='draft'", (campaign_id,)
+        ).rowcount
+        if deleted:
+            connection.execute("DELETE FROM designs WHERE campaign_id=?", (campaign_id,))
+            connection.execute("DELETE FROM email_blocks WHERE campaign_id=?", (campaign_id,))
+            connection.execute("DELETE FROM email_block_themes WHERE campaign_id=?", (campaign_id,))
+            connection.execute("DELETE FROM subject_experiments WHERE campaign_id=?", (campaign_id,))
     return redirect("/")
 
 from audience import register_audience
@@ -428,7 +485,7 @@ details summary{cursor:pointer;color:#9cc4ff}
 </style>
 """
 
-LOGIN = """<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Login · MailNado</title>""" + STYLE + """</head><body><header><h1>Mail<span>Nado</span></h1><p>Email marketing, without the storm.</p></header><main style="max-width:490px"><section><h2>Administrator sign in</h2><form class="stack" method="post"><input type="hidden" name="csrf" value="{{session.csrf}}"><label for="email">Account email (leave blank only before owner activation)</label>
+LOGIN = """<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Login · MailNado</title>""" + STYLE + """</head><body><header><h1>Mail<span>Nado</span></h1><p>Email marketing, without the storm.</p></header><main style="max-width:490px"><section><h2>Administrator sign in</h2><form class="stack" method="post"><input type="hidden" name="csrf" value="{{session.csrf}}"><label for="email">Account email (leave blank only before owner activation)</label>
 <input id="email" name="email" type="email" maxlength="254" autocomplete="username">
 <label for="password">Password</label><input id="password" type="password" name="password" autocomplete="current-password" required>
 {% if mfa_required %}<label for="totp">Authenticator code</label>

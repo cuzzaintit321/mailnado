@@ -26,9 +26,13 @@ class ExperimentTests(unittest.TestCase):
     def test_persistent_assignment_and_no_rewrite_after_queue(self):
         self.assertEqual(variant_for(self.campaign,self.email),
                          variant_for(self.campaign,self.email.upper()))
+        self.assertEqual(self.client.get("/experiments").status_code,200)
         r=self.client.post("/experiments",data={"csrf":self.csrf,"campaign":self.campaign,"subject_b":"Subject B"})
         self.assertEqual(r.status_code,303)
         q=prepare(db,self.campaign)
+        page=self.client.get("/experiments")
+        self.assertEqual(page.status_code,200)
+        self.assertIn(b"Subject A",page.data)
         with db() as c:
             row=c.execute("SELECT variant,subject_override FROM campaign_jobs WHERE queue_id=?",(q,)).fetchone()
             v=variant_for(self.campaign,self.email)
