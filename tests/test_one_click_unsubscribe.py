@@ -1,4 +1,5 @@
-import unittest,secrets
+import unittest
+import secrets
 from test_workspace import app,db
 
 class OneClickTests(unittest.TestCase):

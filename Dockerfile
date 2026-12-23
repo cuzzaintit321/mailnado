@@ -10,4 +10,6 @@ COPY scripts/invite_owner.py ./scripts/invite_owner.py
 COPY static/ ./static/
 RUN useradd --create-home mailnado && mkdir /data && chown mailnado:mailnado /data
 USER mailnado
-CMD ["gunicorn", "-b", "0.0.0.0:8000", "--workers", "1", "app:app"]
+HEALTHCHECK --interval=30s --timeout=5s --start-period=25s --retries=3 \
+  CMD ["python", "-c", "import os,urllib.parse,urllib.request; host=urllib.parse.urlsplit(os.environ.get('PUBLIC_BASE_URL','')).hostname or (os.environ.get('MAILNADO_TRUSTED_HOSTS','').split(',')[0].strip() or '127.0.0.1'); req=urllib.request.Request('http://127.0.0.1:8000/healthz',headers={'Host':host}); urllib.request.urlopen(req,timeout=4).read()"]
+CMD ["gunicorn", "-b", "0.0.0.0:8000", "--workers", "1", "--graceful-timeout", "30", "app:app"]

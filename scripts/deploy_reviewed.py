@@ -7,11 +7,10 @@ enable sending. The deployment is loopback-only; TLS routing and activation
 email delivery require an independently reviewed operator procedure.
 """
 import argparse
-from pathlib import Path
+import http.client
 import subprocess
 import time
-import urllib.error
-import urllib.request
+from urllib.parse import urlsplit
 
 try:
     from scripts.handoff_running import inspect, running_handoff, PORT
@@ -41,14 +40,21 @@ def deploy(intake_db, request_id, workspace_root, token_file, *,
         raise RuntimeError("Approved workspace startup failed; review private Docker logs")
 
     def default_probe(url):
-        with urllib.request.urlopen(url,timeout=3) as response:
-            return response.status==200
+        parsed=urlsplit(url)
+        if parsed.scheme!="http" or parsed.hostname!="127.0.0.1" or not parsed.port:
+            raise ValueError("Only local loopback HTTP health checks are allowed")
+        conn=http.client.HTTPConnection(parsed.hostname,parsed.port,timeout=3)
+        try:
+            conn.request("GET",parsed.path or "/healthz")
+            return conn.getresponse().status==200
+        finally:
+            conn.close()
     health=default_probe if probe is None else probe
     for attempt in range(30):
         try:
             if health(f"http://127.0.0.1:{port}/healthz"):
                 break
-        except (OSError,urllib.error.URLError,TimeoutError):
+        except (OSError,http.client.HTTPException,TimeoutError):
             pass
         if attempt==29:
             raise RuntimeError("Workspace did not pass local health check; review deployment")

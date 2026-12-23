@@ -1,6 +1,7 @@
-import os,unittest
+import os
+import unittest
 from unittest.mock import patch
-from test_workspace import app,db
+from test_workspace import app
 
 class BillingTests(unittest.TestCase):
     def setUp(self):

@@ -127,7 +127,8 @@ def register_team(app,db):
                 WHERE id=? AND active=1""",(generate_password_hash(temporary),uid))
             if changed.rowcount!=1:abort(404)
         response=app.make_response(render_template_string("""<!doctype html><html lang="en">
-            <meta charset="utf-8"><title>Viewer password reset</title>
+            <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+            <title>Viewer password reset</title>
             <h1>Temporary viewer password</h1><p>This is displayed once.
             Share it securely with the viewer and have them sign in with their email.
             All previously authenticated sessions were revoked.</p>

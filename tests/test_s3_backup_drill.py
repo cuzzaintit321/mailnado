@@ -1,4 +1,4 @@
-import io
+from contextlib import closing
 import pathlib
 import sqlite3
 import tempfile
@@ -21,7 +21,7 @@ class FakeS3:
         self.uploads[key] = (kwargs["Body"].read(), kwargs)
         return {"VersionId": "version-test"}
     def head_object(self, Bucket, Key):
-        data, args = self.uploads[(Bucket, Key)]
+        _data, args = self.uploads[(Bucket, Key)]
         return {"VersionId": "version-test", "Metadata": args["Metadata"],
                 "ServerSideEncryption": self.encryption,
                 "SSEKMSKeyId": args["SSEKMSKeyId"]}
@@ -34,9 +34,10 @@ class BackupTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.source = pathlib.Path(self.temp.name) / "workspace.db"
-        with sqlite3.connect(self.source) as c:
-            c.execute("CREATE TABLE contacts (email TEXT)")
-            c.execute("INSERT INTO contacts VALUES ('consented@example.test')")
+        with closing(sqlite3.connect(self.source)) as c:
+            with c:
+                c.execute("CREATE TABLE contacts (email TEXT)")
+                c.execute("INSERT INTO contacts VALUES ('consented@example.test')")
     def tearDown(self):
         self.temp.cleanup()
     def invoke(self, client):

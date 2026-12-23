@@ -4,7 +4,6 @@ All actions are stored simulations. This module NEVER sends email.
 Journeys are triggered by explicit operator enrollment of eligible contacts.
 """
 from datetime import datetime, timedelta, timezone
-import sqlite3
 from flask import abort, redirect, render_template_string, request
 
 def timestamp(now=None):

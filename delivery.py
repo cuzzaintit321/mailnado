@@ -1,5 +1,5 @@
 """Persistent dry-run campaign processing. Never transmits email."""
-from flask import request, redirect, abort, render_template_string, session
+from flask import request, redirect, abort, render_template_string
 
 def register_delivery(app, db):
     with db() as c:

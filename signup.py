@@ -164,6 +164,7 @@ def register_signup(app,db):
             except LookupError:abort(404)
             return redirect("/workspace-request-verified",code=303)
         return render_template_string("""<!doctype html><html lang="en"><meta charset="utf-8">
+            <meta name="viewport" content="width=device-width,initial-scale=1">
             <title>Verify workspace request</title><h1>Verify your email</h1>
             <p>This confirms that you submitted a MailNado workspace request.
             It does not open an account.</p><form method="post">
@@ -173,7 +174,7 @@ def register_signup(app,db):
     @app.get("/workspace-request-verified")
     def workspace_request_verified():
         if not configured():abort(404)
-        return "<!doctype html><html lang='en'><meta charset='utf-8'><h1>Email verified</h1><p>Your request can now be reviewed. No account has been created.</p></html>"
+        return "<!doctype html><html lang='en'><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Email verified · MailNado</title><h1>Email verified</h1><p>Your request can now be reviewed. No account has been created.</p></html>"
 
     @app.get("/workspace-requests")
     def workspace_requests():
@@ -181,6 +182,7 @@ def register_signup(app,db):
             rows=c.execute("""SELECT id,email,organization,status,verified_at,created_at
                 FROM workspace_requests ORDER BY id DESC LIMIT 200""").fetchall()
         return render_template_string("""<!doctype html><html lang="en"><meta charset="utf-8">
+            <meta name="viewport" content="width=device-width,initial-scale=1">
             <title>Workspace requests</title><h1>Workspace requests</h1>
             <a href="/">Dashboard</a>
             {% for r in rows %}<p>{{r.organization}} — {{r.email}} —

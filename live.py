@@ -1,8 +1,9 @@
 """Opt-in, bounded SES campaign pilot. No automatic live sending."""
-import os, secrets
+import os
+import secrets
 from deployment_security import valid_public_base_url
 from email.message import EmailMessage
-from flask import request, abort, session, render_template_string, redirect
+from flask import request, abort, render_template_string, redirect
 
 def register_live(app, db):
     with db() as c:
@@ -25,7 +26,7 @@ def register_live(app, db):
         with db() as c:
             drafts=c.execute("SELECT id,subject FROM campaigns WHERE status='draft' ORDER BY id DESC LIMIT 100").fetchall()
             results=c.execute("SELECT campaign_id,status,COUNT(*) AS total FROM live_attempts GROUP BY campaign_id,status").fetchall()
-        return render_template_string("""<!doctype html><html lang="en"><meta charset="utf-8"><title>Live pilot</title><h1>Live delivery pilot</h1><a href="/">Dashboard</a><p>{{ 'Enabled' if enabled else 'Disabled' }}. One explicitly selected, opted-in recipient per request; maximum 10 attempts per UTC day. Accepted does not mean delivered.</p>{% if enabled %}<form method="post"><input type="hidden" name="csrf" value="{{session.csrf}}"><select name="campaign">{% for d in drafts %}<option value="{{d.id}}">{{d.subject}}</option>{% endfor %}</select><input type="email" name="email" required><label><input type="checkbox" name="confirm" value="yes" required>Send one real email</label><button>Send</button></form>{% endif %}{% for r in results %}<p>Campaign {{r.campaign_id}}: {{r.status}} — {{r.total}}</p>{% endfor %}</html>""",enabled=enabled,drafts=drafts,results=results)
+        return render_template_string("""<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Live pilot</title><h1>Live delivery pilot</h1><a href="/">Dashboard</a><p>{{ 'Enabled' if enabled else 'Disabled' }}. One explicitly selected, opted-in recipient per request; maximum 10 attempts per UTC day. Accepted does not mean delivered.</p>{% if enabled %}<form method="post"><input type="hidden" name="csrf" value="{{session.csrf}}"><select name="campaign">{% for d in drafts %}<option value="{{d.id}}">{{d.subject}}</option>{% endfor %}</select><input type="email" name="email" required><label><input type="checkbox" name="confirm" value="yes" required>Send one real email</label><button>Send</button></form>{% endif %}{% for r in results %}<p>Campaign {{r.campaign_id}}: {{r.status}} — {{r.total}}</p>{% endfor %}</html>""",enabled=enabled,drafts=drafts,results=results)
     @app.post("/live")
     def live_send():
         enabled,base,sender,address=settings()

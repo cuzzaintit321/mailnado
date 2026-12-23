@@ -4,6 +4,10 @@
 
 # MailNado
 
+[![Application tests](https://github.com/cuzzaintit321/mailnado/actions/workflows/ci.yml/badge.svg)](https://github.com/cuzzaintit321/mailnado/actions/workflows/ci.yml)
+![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue)
+![License: Proprietary](https://img.shields.io/badge/license-Proprietary-lightgrey)
+
 **Own your audience. Control your infrastructure. Build better campaigns.**
 
 MailNado is a self-hosted email marketing platform built with Python, Flask, SQLite and Docker. Manage subscribers, design branded newsletters, segment audiences, evaluate campaigns and reconcile Amazon SES delivery outcomes from your own infrastructure.
@@ -20,7 +24,7 @@ MailNado is a self-hosted email marketing platform built with Python, Flask, SQL
 | Integrations | Scoped REST API, optional AI writer, social planner and Stripe workspace billing | CRM/ecommerce OAuth, social publishing and plan enforcement |
 | Operations | Local audit log, JSON export, SQLite backups and optional administrator TOTP | Multi-tenant identity, RBAC, security audit and production hosting |
 
-**Quick navigation:** [Campaign workflow](#campaign-workflow) · [Integrations](#operator-api-integrations) · [Deployment](#quick-start) · [Release acceptance](#release-acceptance)
+**Quick navigation:** [Campaign workflow](#campaign-workflow) · [Configuration](#configuration) · [REST API](#rest-api-reference) · [Deployment](#quick-start) · [Architecture](docs/ARCHITECTURE.md) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [Release acceptance](#release-acceptance)
 
 ## Branding
 
@@ -122,6 +126,35 @@ The repository includes `compose.production.yaml`, `Caddyfile.production`, and `
 
 A separate loopback-only evaluation deployment is described in [DEPLOY_PRIVATE.md](DEPLOY_PRIVATE.md). It does not expose public ports, enable email sending or allow live Stripe checkout.
 
+## Configuration
+
+Environment variables control deployment mode, secrets, database location, and opt-in integrations. Copy [`.env.example`](.env.example) to `.env` for local Compose evaluation or [`.env.production.example`](.env.production.example) to `.env.production` for hardened production-template validation; never commit real `.env` files.
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `SECRET_KEY` | Required | Flask session signing key (>=32 random chars in production) |
+| `ADMIN_PASSWORD_HASH` | Required | Werkzeug `scrypt:` or `pbkdf2:` administrator password hash |
+| `DB_PATH` | `mailnado.db` (`/data/mailnado.db` in Docker) | SQLite database file path |
+| `MAILNADO_DEPLOYMENT_MODE` | `private` | `private`, `development`, or `production` |
+| `COOKIE_SECURE` | `0` | Set `1` behind HTTPS (`required` in production) |
+| `MAILNADO_TRUSTED_HOSTS` | Unset | Comma-separated exact public DNS hostnames in production |
+| `PUBLIC_BASE_URL` | Unset | Origin-only HTTPS URL for unsubscribe, confirmation, and recovery links |
+| `ADMIN_TOTP_SECRET` | Unset | Optional base32 TOTP second factor for sign-in |
+| `LIVE_QUEUE_ENABLED` / `LIVE_PILOT_ENABLED` / `SES_TEST_ENABLED` | `0` | Explicit opt-in toggles for SES delivery paths |
+| `PUBLIC_FORMS_ENABLED` / `SIGNUP_REQUESTS_ENABLED` | `0` | Opt-in public landing pages and workspace intake |
+
+## REST API reference
+
+Tokens generated at `/integrations` are prefixed `mn_`, stored as SHA-256 hashes, rate-limited to 60 requests/minute/key, and restricted to the explicit scopes below:
+
+| Endpoint | Method | Required scope | Purpose |
+| --- | --- | --- | --- |
+| `/api/v1/contacts` | `GET` | `contacts:read` | Paginated read-only contact list (`offset`, max 100 rows) |
+| `/api/v1/campaigns` | `GET` | `campaigns:read` | Paginated read-only campaign list (`offset`, max 100 rows) |
+| `/api/v1/suppressions` | `POST` | `contacts:suppress` | Idempotently suppress and unsubscribe an email (`{"email": ...}`) |
+| `/api/v1/contacts/<id>/tags` | `POST` | `contacts:tag` | Add a tag (`{"tag": ...}`, max 30 tags/contact) |
+| `/api/v1/contacts/<id>/tags/<tag>` | `DELETE` | `contacts:tag` | Remove an existing tag from a contact |
+
 ## Quick start
 
 Requires Docker Compose and OpenSSL.
@@ -207,10 +240,14 @@ Python · Flask · SQLite · Gunicorn · Docker Compose · Amazon SES (boto3) ·
 
 ```bash
 pip install -r requirements.txt
-python -m unittest discover -s tests -v
+pip install -e ".[dev]"
+python -W error::ResourceWarning -m unittest discover -s tests -v
+ruff check .
+bandit -c pyproject.toml -r . -ll
+pip-audit --strict --progress-spinner off
 ```
 
-GitHub Actions runs automated checks. See the Actions tab for current results.
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [SECURITY.md](SECURITY.md), [CONTRIBUTING.md](CONTRIBUTING.md), and [CHANGELOG.md](CHANGELOG.md) for architecture diagrams, security policy, development workflow, and release notes. GitHub Actions runs automated checks. See the Actions tab for current results.
 
 ## Staging-only subscription entitlement gate
 

@@ -1,5 +1,9 @@
 """Consume SES notifications from a dedicated, IAM-restricted SQS queue."""
-import os,json,time,logging
+import json
+import logging
+import os
+import signal
+import threading
 from provider_events import ingest
 
 def process(db, client, queue, message, expected_topic=None, verifier=None):
@@ -33,10 +37,15 @@ def main():
     # Fail closed before polling if bucket, publisher policy, or DLQ protection
     # is not configured. No queue data is ingested or deleted on failure.
     check_queue(client,queue,expected_topic)
-    while True:
+    stop_event = threading.Event()
+    for sig in (signal.SIGTERM, signal.SIGINT):
+        signal.signal(sig, lambda _signum, _frame: stop_event.set())
+    while not stop_event.is_set():
         try:
             response=client.receive_message(QueueUrl=queue,MaxNumberOfMessages=10,WaitTimeSeconds=20,VisibilityTimeout=120)
             for message in response.get("Messages",[]):
+                if stop_event.is_set():
+                    break
                 try:
                     if not process(db,client,queue,message,expected_topic):
                         logging.warning("Unmatched or unsupported event; retained for redrive")
@@ -44,7 +53,7 @@ def main():
                     logging.warning("Event processing failed; retained for redrive")
         except Exception:
             logging.warning("Queue polling failed")
-            time.sleep(10)
+            stop_event.wait(10)
 
 if __name__=="__main__":
     logging.basicConfig(level=logging.INFO)

@@ -4,9 +4,8 @@ Explicit authenticated administrator action only. Never sends email, provisions
 tenants or changes plan limits. Strictly binds provider data to the workspace's
 existing customer, subscription, and metadata before updating billing status.
 """
-import os
 import time
-from flask import abort, redirect, request
+from flask import abort, redirect
 
 def reconcile(db, provider, now=None):
     """Fetch current provider subscription, reject mismatches, update atomically.

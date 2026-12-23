@@ -1,9 +1,9 @@
+from contextlib import closing
 import os
 import pathlib
 import sqlite3
 import tempfile
 import unittest
-from unittest.mock import patch
 
 from scripts.provision_queue import run_once, slug_for, used_ports, watch
 
@@ -14,21 +14,22 @@ class ProvisionQueueTests(unittest.TestCase):
         self.root=pathlib.Path(self.temp.name)
         self.intake=self.root/"intake.db"
         self.parent=self.root/"private-workspaces"
-        with sqlite3.connect(self.intake) as c:
-            c.execute("""CREATE TABLE workspace_requests(
-                id INTEGER PRIMARY KEY, email TEXT, organization TEXT,
-                status TEXT, verified_at TEXT,
-                provision_slug TEXT NOT NULL DEFAULT '',
-                provision_port INTEGER NOT NULL DEFAULT 0)""")
-            c.executemany("""INSERT INTO workspace_requests
-                (id,email,organization,status,verified_at) VALUES(?,?,?,?,?)""",[
-                (1,"alpha@example.test","Example Team","reviewed","2026-12-14 12:00:00"),
-                (2,"beta@example.test","Example Team","reviewed","2026-12-14 12:00:00"),
-                (3,"unverified@example.test","Not Verified","reviewed",""),
-                (4,"pending@example.test","Unapproved","pending","2026-12-14 12:00:00"),
-                (5,"declined@example.test","Rejected","declined","2026-12-14 12:00:00")])
+        with closing(sqlite3.connect(self.intake)) as c:
+            with c:
+                c.execute("""CREATE TABLE workspace_requests(
+                    id INTEGER PRIMARY KEY, email TEXT, organization TEXT,
+                    status TEXT, verified_at TEXT,
+                    provision_slug TEXT NOT NULL DEFAULT '',
+                    provision_port INTEGER NOT NULL DEFAULT 0)""")
+                c.executemany("""INSERT INTO workspace_requests
+                    (id,email,organization,status,verified_at) VALUES(?,?,?,?,?)""",[
+                    (1,"alpha@example.test","Example Team","reviewed","2026-12-14 12:00:00"),
+                    (2,"beta@example.test","Example Team","reviewed","2026-12-14 12:00:00"),
+                    (3,"unverified@example.test","Not Verified","reviewed",""),
+                    (4,"pending@example.test","Unapproved","pending","2026-12-14 12:00:00"),
+                    (5,"declined@example.test","Rejected","declined","2026-12-14 12:00:00")])
     def statuses(self):
-        with sqlite3.connect(self.intake) as c:
+        with closing(sqlite3.connect(self.intake)) as c:
             return dict(c.execute("SELECT id,status FROM workspace_requests"))
     def test_no_mutation_without_explicit_operator_confirmation(self):
         with self.assertRaises(PermissionError):

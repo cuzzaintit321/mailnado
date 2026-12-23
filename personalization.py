@@ -59,6 +59,7 @@ def register_personalization(app, db):
                 except ValueError:
                     error="Preview could not be rendered: invalid or excessive content."
         return render_template_string("""<!doctype html><html lang="en"><meta charset="utf-8">
+        <meta name="viewport" content="width=device-width,initial-scale=1">
         <title>Personalization · MailNado</title><style>
         body{background:#0b1020;color:#eef5ff;font:15px/1.6 system-ui;max-width:900px;margin:35px auto;padding:20px}
         section{background:#152238;border:1px solid #34465e;padding:22px;border-radius:14px;margin:18px 0}

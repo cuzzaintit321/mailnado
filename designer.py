@@ -1,6 +1,6 @@
 import re
 from html import escape
-from flask import request, abort, redirect, render_template_string, session
+from flask import request, abort, redirect, render_template_string
 
 def render_email(title, body, brand, color):
     if not re.fullmatch(r"#[0-9a-fA-F]{6}", color):

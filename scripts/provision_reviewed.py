@@ -6,11 +6,10 @@ configuration, never runs Docker, never sends email, and never enables sending.
 It is NOT public self-service registration or a production billing workflow.
 """
 import argparse
+from contextlib import closing
 import getpass
 import pathlib
-import os
 import sqlite3
-import sys
 
 try:
     from scripts.provision_workspace import provision, validate, SLUG, ROOT
@@ -27,7 +26,7 @@ def provision_reviewed(db_path, request_id, slug, port, password, root=None):
     parent=pathlib.Path(root) if root is not None else pathlib.Path(__file__).resolve().parents[1]/"private-workspaces"
     target=parent/slug
     validate(slug,port,password,target)
-    with sqlite3.connect(db_path,timeout=10) as conn:
+    with closing(sqlite3.connect(db_path,timeout=10)) as conn:
         conn.row_factory=sqlite3.Row
         conn.execute("BEGIN IMMEDIATE")
         columns={r["name"] for r in conn.execute("PRAGMA table_info(workspace_requests)")}
@@ -51,18 +50,20 @@ def provision_reviewed(db_path, request_id, slug, port, password, root=None):
         result=provision(slug,port,password,parent)
     except Exception:
         # Safe retry only if provisioning failed and no target directory exists.
-        with sqlite3.connect(db_path,timeout=10) as conn:
-            if not target.exists():
-                conn.execute("""UPDATE workspace_requests SET status='reviewed',
-                    provision_slug='', provision_port=0
-                    WHERE id=? AND status='provisioning' AND provision_slug=?""",(request_id,slug))
+        with closing(sqlite3.connect(db_path,timeout=10)) as conn:
+            with conn:
+                if not target.exists():
+                    conn.execute("""UPDATE workspace_requests SET status='reviewed',
+                        provision_slug='', provision_port=0
+                        WHERE id=? AND status='provisioning' AND provision_slug=?""",(request_id,slug))
         raise
 
-    with sqlite3.connect(db_path,timeout=10) as conn:
-        changed=conn.execute("""UPDATE workspace_requests SET status='provisioned'
-            WHERE id=? AND status='provisioning'""",(request_id,))
-        if changed.rowcount!=1:
-            raise RuntimeError("Workspace generated but final state was not saved; inspect before retry")
+    with closing(sqlite3.connect(db_path,timeout=10)) as conn:
+        with conn:
+            changed=conn.execute("""UPDATE workspace_requests SET status='provisioned'
+                WHERE id=? AND status='provisioning'""",(request_id,))
+            if changed.rowcount!=1:
+                raise RuntimeError("Workspace generated but final state was not saved; inspect before retry")
     return result
 
 def recover_interrupted_claim(db_path, request_id, slug, root=None):
@@ -84,16 +85,17 @@ def recover_interrupted_claim(db_path, request_id, slug, root=None):
     # selected slug exists. Operators must investigate and reconcile manually.
     if target.exists() or target.is_symlink():
         raise FileExistsError("Workspace path exists; manual reconciliation required")
-    with sqlite3.connect(db_path.resolve(strict=True),timeout=10) as conn:
-        conn.row_factory=sqlite3.Row
-        conn.execute("BEGIN IMMEDIATE")
-        changed=conn.execute("""UPDATE workspace_requests SET status='reviewed',
-            provision_slug='', provision_port=0
-            WHERE id=? AND status='provisioning' AND verified_at!=''
-              AND provision_slug=? AND provision_port BETWEEN 1024 AND 65535""",
-            (request_id,slug))
-        if changed.rowcount!=1:
-            raise PermissionError("Only a verified interrupted provisioning claim may be reset")
+    with closing(sqlite3.connect(db_path.resolve(strict=True),timeout=10)) as conn:
+        with conn:
+            conn.row_factory=sqlite3.Row
+            conn.execute("BEGIN IMMEDIATE")
+            changed=conn.execute("""UPDATE workspace_requests SET status='reviewed',
+                provision_slug='', provision_port=0
+                WHERE id=? AND status='provisioning' AND verified_at!=''
+                  AND provision_slug=? AND provision_port BETWEEN 1024 AND 65535""",
+                (request_id,slug))
+            if changed.rowcount!=1:
+                raise PermissionError("Only a verified interrupted provisioning claim may be reset")
     return True
 
 def main():

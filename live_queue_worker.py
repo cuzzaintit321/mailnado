@@ -1,6 +1,9 @@
 """Dedicated operator-enabled MailNado live campaign worker."""
-import logging,os,time
-from live_queue import enabled,limit,send_one
+import logging
+import os
+import signal
+import threading
+from live_queue import enabled, limit, send_one
 
 def tick(db,client=None,batch=10):
     if not enabled() or limit()==0:raise RuntimeError("Live SES queue disabled")
@@ -22,7 +25,10 @@ if __name__=="__main__":
     from app import db
     logging.basicConfig(level=logging.INFO)
     if not enabled() or not limit():raise SystemExit("Live sending explicitly disabled")
-    while True:
+    stop_event = threading.Event()
+    for sig in (signal.SIGTERM, signal.SIGINT):
+        signal.signal(sig, lambda _signum, _frame: stop_event.set())
+    while not stop_event.is_set():
         try:tick(db)
         except Exception:logging.exception("Queue worker error; no automatic retry")
-        time.sleep(20)
+        stop_event.wait(20)

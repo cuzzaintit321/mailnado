@@ -124,6 +124,7 @@ def register_owner(app,db):
             except LookupError:abort(404)
             return redirect("/login",code=303)
         return render_template_string("""<!doctype html><html lang="en"><meta charset="utf-8">
+            <meta name="viewport" content="width=device-width,initial-scale=1">
             <title>Activate MailNado owner account</title><h1>Activate your workspace</h1>
             <p>Set your own password. The invitation can only be used once.</p>
             <form method="post"><input type="hidden" name="csrf" value="{{session.csrf}}">
@@ -144,6 +145,7 @@ def register_owner(app,db):
             session.clear()
             return redirect("/login",code=303)
         return render_template_string("""<!doctype html><html lang="en"><meta charset="utf-8">
+           <meta name="viewport" content="width=device-width,initial-scale=1">
            <title>Owner security</title><h1>Change owner password</h1>
            <p>This action revokes all owner sessions.</p>
            <form method="post"><input type="hidden" name="csrf" value="{{session.csrf}}">

@@ -5,7 +5,6 @@ Do not log/store the resulting activation URL. This command modifies only the
 chosen workspace database. No email is sent and no Docker service is started.
 """
 import argparse
-import os
 from pathlib import Path
 import sqlite3
 import sys
@@ -13,11 +12,16 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from owner_accounts import initialize,begin_invitation
 
+class _ManagedConnection(sqlite3.Connection):
+    def __exit__(self,exc_type,exc_val,exc_tb):
+        try:return super().__exit__(exc_type,exc_val,exc_tb)
+        finally:self.close()
+
 def issue(path,email):
     path=Path(path).resolve(strict=True)
     if not path.is_file():raise ValueError("Database must already exist")
     def db():
-        conn=sqlite3.connect(path)
+        conn=sqlite3.connect(path,factory=_ManagedConnection)
         conn.row_factory=sqlite3.Row
         return conn
     initialize(db)

@@ -14,6 +14,7 @@ PORT = 18095
 PROJECT = "mailnado-private"
 
 def run(args, **kwargs):
+    kwargs.setdefault("timeout", 300)
     return subprocess.run(args, cwd=ROOT, check=True, **kwargs)
 
 def main():

@@ -43,7 +43,7 @@ def register_billing(app,db):
     def billing_page():
         w=workspace()
         plans=[(p,bool(os.getenv("MAILNADO_PRICE_"+p.upper()))) for p in PLANS]
-        return render_template_string("""<!doctype html><html><meta charset="utf-8"><title>MailNado Billing</title>
+        return render_template_string("""<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MailNado Billing</title>
         <h1>MailNado Billing</h1><a href="/">Dashboard</a><p>Subscription status: {{w.subscription_status}}</p>
         <p>Optional billing for an operator-managed workspace. Payment does not enable bulk sending.</p>
         {% if w.customer_id and w.subscription_id %}
@@ -74,6 +74,8 @@ def register_billing(app,db):
                   subscription_data=dict(metadata=dict(application="mailnado",workspace_key=w["workspace_key"])))
         if w["customer_id"]: data["customer"]=w["customer_id"]
         result=stripe.checkout.Session.create(**data)
+        if urlsplit(result.url or "").scheme!="https":
+            abort(502,"Invalid billing checkout redirect")
         return redirect(result.url,code=303)
 
     @app.post("/billing/portal")
@@ -82,6 +84,8 @@ def register_billing(app,db):
         if not w["customer_id"]: abort(409)
         stripe=sdk()
         result=stripe.billing_portal.Session.create(customer=w["customer_id"],return_url=url("STRIPE_CANCEL_URL"))
+        if urlsplit(result.url or "").scheme!="https":
+            abort(502,"Invalid billing portal redirect")
         return redirect(result.url,code=303)
 
     @app.post("/stripe/webhook")

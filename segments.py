@@ -28,7 +28,7 @@ def register_segments(app,db):
             return redirect("/segments")
         with db() as c:
             rows=[(r,len(matching(c,r["domain"],r["name_contains"],r["tag"]))) for r in c.execute("SELECT * FROM segments ORDER BY name").fetchall()]
-        return render_template_string("""<!doctype html><html lang="en"><meta charset="utf-8"><title>Dynamic segments</title><h1>Dynamic segments</h1><a href="/">Dashboard</a><form method="post"><input type="hidden" name="csrf" value="{{session.csrf}}"><input name="label" placeholder="Segment name" required><input name="domain" placeholder="Exact email domain"><input name="name_contains" placeholder="Name contains"><input name="tag" maxlength="40" placeholder="Exact contact tag"><button>Save rule</button></form>{% for r,n in rows %}<h2>{{r.name}}</h2><p>{{n}} currently eligible contacts</p><form method="post" action="/segments/{{r.id}}/snapshot"><input type="hidden" name="csrf" value="{{session.csrf}}"><button>Create audience snapshot</button></form>{% endfor %}</html>""",rows=rows)
+        return render_template_string("""<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dynamic segments</title><h1>Dynamic segments</h1><a href="/">Dashboard</a><form method="post"><input type="hidden" name="csrf" value="{{session.csrf}}"><input name="label" placeholder="Segment name" required><input name="domain" placeholder="Exact email domain"><input name="name_contains" placeholder="Name contains"><input name="tag" maxlength="40" placeholder="Exact contact tag"><button>Save rule</button></form>{% for r,n in rows %}<h2>{{r.name}}</h2><p>{{n}} currently eligible contacts</p><form method="post" action="/segments/{{r.id}}/snapshot"><input type="hidden" name="csrf" value="{{session.csrf}}"><button>Create audience snapshot</button></form>{% endfor %}</html>""",rows=rows)
     @app.post("/segments/<int:sid>/snapshot")
     def segment_snapshot(sid):
         with db() as c:
@@ -37,5 +37,5 @@ def register_segments(app,db):
             if not r: abort(404)
             import secrets
             aid=c.execute("INSERT INTO audiences(name) VALUES(?)",(r["name"]+" snapshot "+secrets.token_hex(5),)).lastrowid
-            c.executemany("INSERT INTO audience_members(audience_id,contact_id) VALUES(?,?)",[(aid,x["id"]) for x in matching(c,r["domain"],r["name_contains"])])
+            c.executemany("INSERT INTO audience_members(audience_id,contact_id) VALUES(?,?)",[(aid,x["id"]) for x in matching(c,r["domain"],r["name_contains"],r["tag"])])
         return redirect("/audiences")

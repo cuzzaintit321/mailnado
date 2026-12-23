@@ -1,6 +1,11 @@
 #!/usr/bin/env python3
 """Provision a separate self-hosted workspace; does not start containers."""
-import argparse, pathlib, re, secrets, os, getpass
+import argparse
+import pathlib
+import re
+import secrets
+import os
+import getpass
 from werkzeug.security import generate_password_hash
 
 def provision(root, name, port, password):

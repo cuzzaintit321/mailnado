@@ -1,6 +1,7 @@
 """Automatic simulation processing only; never sends email."""
-import time
 import logging
+import signal
+import threading
 from datetime import datetime, timezone
 
 def tick(db, now=None):
@@ -27,9 +28,12 @@ def tick(db, now=None):
 if __name__=="__main__":
     from app import db
     logging.basicConfig(level=logging.INFO)
-    while True:
+    stop_event = threading.Event()
+    for sig in (signal.SIGTERM, signal.SIGINT):
+        signal.signal(sig, lambda _signum, _frame: stop_event.set())
+    while not stop_event.is_set():
         try:
             tick(db)
         except Exception:
             logging.exception("Simulation worker failed")
-        time.sleep(30)
+        stop_event.wait(30)

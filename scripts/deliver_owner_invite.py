@@ -7,7 +7,7 @@ prepared mode-0600 token file, a validated public HTTPS origin, an SES verified
 sender and explicit confirmation. No tokens or message text are printed.
 """
 import argparse
-import os
+from contextlib import closing
 from pathlib import Path
 import re
 import sqlite3
@@ -37,7 +37,7 @@ def _verified_owner(intake,request_id):
         raise ValueError("Existing trusted intake database required")
     if not isinstance(request_id,int) or isinstance(request_id,bool) or request_id<=0:
         raise ValueError("Invalid intake request ID")
-    with sqlite3.connect(path.resolve(strict=True),timeout=10) as c:
+    with closing(sqlite3.connect(path.resolve(strict=True),timeout=10)) as c:
         c.row_factory=sqlite3.Row
         row=c.execute("""SELECT email,status,verified_at FROM workspace_requests
             WHERE id=?""",(request_id,)).fetchone()

@@ -2,7 +2,7 @@ import os
 import unittest
 from unittest.mock import patch
 from test_workspace import app,db
-from signup import prepare,confirm,hash_token,configured
+from signup import prepare,confirm,hash_token
 
 ENV={"SIGNUP_REQUESTS_ENABLED":"1","WORKSPACE_REQUEST_CONFIRMATION_ENABLED":"1",
      "PUBLIC_BASE_URL":"https://mail.example.com","SES_FROM":"mail@example.test","AWS_REGION":"us-east-1"}

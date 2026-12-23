@@ -1,5 +1,6 @@
 from flask import render_template_string, Response
-import csv, io
+import csv
+import io
 
 def metrics(c):
     return c.execute("""SELECT a.campaign_id, COALESCE(c.subject,'Deleted campaign') AS subject,
@@ -29,7 +30,7 @@ def register_analytics(app,db):
         writer.writerow(["campaign_id","subject","attempts","accepted","uncertain","delivered","bounced","complaints"])
         for r in rows:
             values=list(r)
-            if values[1].lstrip().startswith(("=","+","-","@")) or values[1].startswith(("\t","\r","\n")):
+            if isinstance(values[1],str) and (values[1].lstrip().startswith(("=","+","-","@")) or values[1].lstrip(" ").startswith(("\t","\r","\n"))):
                 values[1]="'"+values[1]
             writer.writerow(values)
         return Response(out.getvalue(),mimetype="text/csv",headers={"Content-Disposition":"attachment; filename=mailnado-analytics.csv"})

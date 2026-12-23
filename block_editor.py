@@ -3,7 +3,6 @@
 No draft block edit changes an already prepared queue; HTML is added only after
 explicit operator approval. Plain text remains the accessible fallback.
 """
-import re
 from html import escape
 from urllib.parse import urlsplit
 from flask import abort, redirect, render_template_string, request, Response

@@ -11,7 +11,6 @@ import os
 import pathlib
 import re
 import secrets
-import tempfile
 from werkzeug.security import generate_password_hash
 
 SLUG=re.compile(r"^[a-z][a-z0-9-]{2,39}$")
@@ -66,6 +65,15 @@ services:
       SIGNUP_REQUESTS_ENABLED: "0"
     volumes:
       - workspace-data:/data
+    read_only: true
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,size=64m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 512m
+    pids_limit: 128
     restart: unless-stopped
 volumes:
   workspace-data:

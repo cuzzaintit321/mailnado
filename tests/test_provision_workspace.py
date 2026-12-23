@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from threading import Barrier
-from scripts.provision_workspace import provision,validate
+from scripts.provision_workspace import provision
 
 class ProvisionTests(unittest.TestCase):
     def test_separate_workspace_configs_and_secrets(self):

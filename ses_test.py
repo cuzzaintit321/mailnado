@@ -1,7 +1,8 @@
 """Explicit, single-recipient SES test delivery. No automatic bulk sends."""
-import os, re
+import os
+import re
 from email.message import EmailMessage
-from flask import request, abort, render_template_string, session
+from flask import request, abort, render_template_string
 
 def register_ses(app, db):
     @app.route("/delivery/test", methods=["GET","POST"])
@@ -28,4 +29,4 @@ def register_ses(app, db):
                 result="SES accepted the test message: "+response["MessageId"]
             except (BotoCoreError,ClientError):
                 result="SES request failed or its outcome is unknown. Check provider logs before retrying."
-        return render_template_string("""<!doctype html><html lang="en"><meta charset="utf-8"><title>SES test · MailNado</title><h1>SES test delivery</h1><a href="/">Dashboard</a><p>Only the administrator-configured test recipient can receive this fixed infrastructure message.</p><p>{{ 'Configured' if configured else 'Disabled or incomplete configuration' }}</p>{% if configured %}<p>Recipient: {{recipient}}</p><form method="post"><input type="hidden" name="csrf" value="{{session.csrf}}"><button>Send one test email</button></form>{% endif %}<p>{{result}}</p></html>""",configured=configured,recipient=recipient,result=result)
+        return render_template_string("""<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SES test · MailNado</title><h1>SES test delivery</h1><a href="/">Dashboard</a><p>Only the administrator-configured test recipient can receive this fixed infrastructure message.</p><p>{{ 'Configured' if configured else 'Disabled or incomplete configuration' }}</p>{% if configured %}<p>Recipient: {{recipient}}</p><form method="post"><input type="hidden" name="csrf" value="{{session.csrf}}"><button>Send one test email</button></form>{% endif %}<p>{{result}}</p></html>""",configured=configured,recipient=recipient,result=result)

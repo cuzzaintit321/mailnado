@@ -18,6 +18,15 @@ services:
       MAILNADO_PRICE_BUSINESS: ${MAILNADO_PRICE_BUSINESS:-}
     volumes:
       - workspace-data:/data
+    read_only: true
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,size=64m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 512m
+    pids_limit: 128
     restart: unless-stopped
 volumes:
   workspace-data:

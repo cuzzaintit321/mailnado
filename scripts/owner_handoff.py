@@ -9,9 +9,9 @@ is written to a new mode-0600 file, NEVER stdout or an application log.
 No customer is provisioned, Docker is not started, and no email is sent.
 """
 import argparse
+from contextlib import closing
 import os
 from pathlib import Path
-import re
 import sqlite3
 
 try:
@@ -38,7 +38,7 @@ def handoff(intake_db, request_id, workspace_root, workspace_db, token_file,
     root=Path(workspace_root)
     if root.is_symlink() or not root.is_dir():
         raise ValueError("Trusted workspace root required")
-    with sqlite3.connect(intake,timeout=10) as c:
+    with closing(sqlite3.connect(intake,timeout=10)) as c:
         c.row_factory=sqlite3.Row
         request=c.execute("""SELECT email,verified_at,status,provision_slug,
             provision_port FROM workspace_requests WHERE id=?""",(request_id,)).fetchone()

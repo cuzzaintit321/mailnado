@@ -28,8 +28,12 @@ class VerifiedOnboardingHandoffTests(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         self.root=Path(self.tmp.name)
         self.intake=self.root/"intake.sqlite3"
+        class _Conn(sqlite3.Connection):
+            def __exit__(self,*exc):
+                try:return super().__exit__(*exc)
+                finally:self.close()
         def db():
-            conn=sqlite3.connect(self.intake)
+            conn=sqlite3.connect(self.intake,factory=_Conn)
             conn.row_factory=sqlite3.Row
             return conn
         self.db=db
@@ -39,7 +43,7 @@ class VerifiedOnboardingHandoffTests(unittest.TestCase):
     def test_confirmed_approved_application_is_provisioned_once(self):
         with patch.dict(os.environ,ENV):
             verified_token=prepare(self.db,"owner-one@example.test","Acme Team")
-            unverified_token=prepare(self.db,"unverified@example.test","Not Approved")
+            self.assertTrue(prepare(self.db,"unverified@example.test","Not Approved"))
             declined_token=prepare(self.db,"declined@example.test","Rejected Team")
             self.assertTrue(confirm(self.db,verified_token))
             self.assertTrue(confirm(self.db,declined_token))

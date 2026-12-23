@@ -44,9 +44,11 @@ class AutomationTests(unittest.TestCase):
         self.assertEqual(process_due(db,self.now)["paused"],1)
         with db() as c:self.assertEqual(c.execute("SELECT state FROM automation_enrollments WHERE journey_id=?",(self.jid,)).fetchone()[0],"queued")
     def test_auth_and_csrf(self):
+        import time
         client=app.test_client()
         self.assertEqual(client.get("/automations").status_code,302)
         self.assertEqual(client.post("/automations",data={"name":"No token"}).status_code,302)
-        with client.session_transaction() as s:s.update(auth=True,csrf="token")
+        with client.session_transaction() as s:
+            s.update(auth=True,csrf="token",absolute_expiry=time.time()+3600)
         self.assertEqual(client.post("/automations",data={"name":"No token"}).status_code,403)
         self.assertEqual(client.get("/automations").status_code,200)

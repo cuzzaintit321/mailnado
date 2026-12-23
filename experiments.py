@@ -42,10 +42,11 @@ def register_experiments(app,db):
                 COUNT(*) AS total,SUM(j.state='accepted') AS accepted,
                 SUM(j.state='delivered') AS delivered,
                 SUM(j.state IN ('bounced','complained')) AS adverse
-                FROM campaign_queue_jobs j JOIN campaign_queues q ON q.id=j.queue_id
+                FROM campaign_jobs j JOIN campaign_queues q ON q.id=j.queue_id
                 WHERE j.variant IN ('A','B')
                 GROUP BY q.id,j.variant ORDER BY q.id DESC,j.variant""").fetchall()
         return render_template_string("""<!doctype html><html lang="en"><meta charset="utf-8">
+        <meta name="viewport" content="width=device-width,initial-scale=1">
         <title>A/B tests · MailNado</title><style>
         body{font:15px/1.6 system-ui;background:#0b1020;color:#eef5ff;max-width:950px;margin:30px auto;padding:20px}
         section{background:#152238;border:1px solid #2f4560;border-radius:15px;padding:22px;margin:18px 0}

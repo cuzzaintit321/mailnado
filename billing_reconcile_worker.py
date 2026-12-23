@@ -6,7 +6,8 @@ reports an error without inventing payment state or changing entitlements.
 """
 import logging
 import os
-import time
+import signal
+import threading
 
 from billing_reconcile import reconcile
 
@@ -22,8 +23,8 @@ def interval_seconds(env=None):
     env = os.environ if env is None else env
     try:
         number = int(env.get("BILLING_RECONCILIATION_INTERVAL_SECONDS", "3600"))
-    except (TypeError, ValueError):
-        raise ValueError("Billing reconciliation interval must be an integer")
+    except (TypeError, ValueError) as exc:
+        raise ValueError("Billing reconciliation interval must be an integer") from exc
     if not 900 <= number <= 86400:
         raise ValueError("Billing reconciliation interval must be 900-86400 seconds")
     return number
@@ -47,7 +48,10 @@ def main():
     if not enabled():
         raise SystemExit("Stripe reconciliation worker explicitly disabled")
     interval = interval_seconds()
-    while True:
+    stop_event = threading.Event()
+    for sig in (signal.SIGTERM, signal.SIGINT):
+        signal.signal(sig, lambda _signum, _frame: stop_event.set())
+    while not stop_event.is_set():
         try:
             state = tick(db)
             logging.info("Subscription state reconciled: %s", state)
@@ -56,7 +60,7 @@ def main():
             logging.warning("Billing state could not be reconciled; inspect workspace binding")
         except Exception:
             logging.warning("Stripe reconciliation failed; previous state not refreshed")
-        time.sleep(interval)
+        stop_event.wait(interval)
 
 
 if __name__ == "__main__":
