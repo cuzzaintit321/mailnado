@@ -17,9 +17,20 @@ EXTERNAL = (
 )
 
 def https_url(value):
+    if not isinstance(value, str) or any(character.isspace() for character in value):
+        return False
     try:
         p=urlsplit(value or "")
-        return p.scheme=="https" and bool(p.netloc) and not p.username and not p.password and not p.fragment
+        port = p.port
+        return (
+            p.scheme == "https"
+            and bool(p.hostname)
+            and not p.netloc.endswith(":")
+            and (port is None or port > 0)
+            and not p.username
+            and not p.password
+            and not p.fragment
+        )
     except ValueError:
         return False
 
